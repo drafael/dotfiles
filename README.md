@@ -51,6 +51,7 @@ The default bootstrap scripts install:
 - 1Password desktop app and CLI (`op`); pass `--onepassword-cli-only` on headless Linux
 - Claude Code, Codex, OpenCode, and Pi outside Omarchy
 - Herdr TUI and Herdr GUI (`herdr-app`) through Homebrew on macOS or their official installers on Linux
+- The Catppuccin Neovim GUI layout and herdr-nvim; bootstrap starts the installed GUI when needed, except on headless Linux
 - RevDiff plus its Claude Code, Codex, OpenCode, and Pi integrations, including automatic plan review where supported
 
 The bootstrap scripts can be run independently by category:
@@ -64,6 +65,7 @@ The bootstrap scripts can be run independently by category:
 | `terminal-tools.sh` | Neovim and the platform terminal |
 | `coding-agents.sh` | Claude Code, Codex, OpenCode, Pi, Herdr TUI and GUI, RevDiff integrations, and shared harness configuration |
 | `link-dotfiles.sh` | Repository configuration links and shell integration |
+| `herdr-nvim.sh` | Start the installed GUI if needed, restore the pinned Neovim mod, and select `catppuccin-nvim` |
 | `verify.sh` | Read-only installed-version summary |
 | `containers.sh` | Optional Docker- or Podman-based runtime and local Kubernetes tools |
 | `gui-editors.sh` | Optional IntelliJ IDEA, VS Code, Cursor, and Zed installation |
@@ -75,6 +77,8 @@ Run a category from the repository root when only that part of the workstation n
 ./bootstrap/java.sh
 ./bootstrap/link-dotfiles.sh
 ```
+
+To restore the Neovim GUI setup on a new workstation, run the default bootstrap. It starts the installed Herdr GUI when needed and waits up to 30 seconds for it to respond. On headless Linux or if startup fails, open Herdr later and run `./bootstrap/herdr-nvim.sh` to finish deferred setup. This installs the mods and merges their shortcuts while preserving existing bindings; it does not copy terminal sessions or machine-local state. See [Herdr Neovim GUI restore](share/CODING-AGENTS.md#herdr-neovim-gui-restore).
 
 The [CI workflow for the bootstrap scripts](.github/workflows/bootstrap.yml) checks POSIX shell syntax and non-installing `--help` paths on Ubuntu and macOS, runs ShellCheck on Ubuntu, and checks Fedora detection and package names in a Fedora container. It does not run a privileged workstation install or exercise Arch and Omarchy at runtime.
 

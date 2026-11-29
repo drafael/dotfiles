@@ -99,6 +99,7 @@ main() {
   run_category 'Terminal and editor tools' terminal-tools.sh
   run_category 'Coding agents' coding-agents.sh
   run_category 'Dotfile links' link-dotfiles.sh
+  run_category 'Herdr Neovim GUI setup' herdr-nvim.sh
   run_category 'Installation verification' verify.sh
 
   info 'Next steps'
@@ -107,7 +108,10 @@ main() {
   else
     printf '%s\n' '1. Run: exec zsh' '2. Run claude, codex, opencode, and pi to authenticate them.'
   fi
-  printf '%s\n' '3. In Codex, open /hooks and trust the RevDiff planning hook.' '4. Add your Git identity to ~/.gitconfig.local.'
+  printf '%s\n' \
+    '3. In Codex, open /hooks and trust the RevDiff planning hook.' \
+    '4. Add your Git identity to ~/.gitconfig.local.' \
+    '5. If Herdr Neovim setup was deferred, open the GUI and run ./bootstrap/herdr-nvim.sh.'
 }
 
 main "$@"

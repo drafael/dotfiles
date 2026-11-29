@@ -12,7 +12,7 @@ printf 'ordinary configuration\n' >"$work/repository/.config/ordinary/config"
 app_source="$work/repository/.config/herdr-app"
 mkdir -p "$app_source/layouts" "$app_source/themes" "$app_source/mods/catppuccin-tabs"
 cp "$repository/.config/herdr-app/settings.json" "$repository/.config/herdr-app/.gitignore" "$app_source/"
-cp "$repository/.config/herdr-app/layouts/catppuccin.json" "$app_source/layouts/"
+cp "$repository/.config/herdr-app/layouts/catppuccin.json" "$repository/.config/herdr-app/layouts/catppuccin-nvim.json" "$app_source/layouts/"
 cp "$repository/.config/herdr-app/themes/catppuccin-frappe.json" "$app_source/themes/"
 printf '// personal mod fixture\n' >"$app_source/mods/catppuccin-tabs/main.js"
 sed '$d' "$repository/bootstrap/link-dotfiles.sh" >"$work/repository/bootstrap/link-dotfiles.sh"
@@ -58,7 +58,7 @@ assert_link() {
     [ -d "$app_home${directory:+/$directory}" ]
     [ ! -L "$app_home${directory:+/$directory}" ]
   done
-  for relative in settings.json layouts/catppuccin.json themes/catppuccin-frappe.json mods/catppuccin-tabs; do
+  for relative in settings.json layouts/catppuccin.json layouts/catppuccin-nvim.json themes/catppuccin-frappe.json mods/catppuccin-tabs; do
     [ -L "$app_home/$relative" ]
     [ "$(readlink "$app_home/$relative")" = "$app_source/$relative" ]
   done
@@ -249,10 +249,10 @@ for path in config.toml .gitignore; do
     exit 1
   fi
 done
-for path in view.json shared.json machines.json windows.json installed.json herdr-app.sock AGENTS.md layouts/.state/catppuccin.json layouts/workstation.json themes/catppuccin-local.json mods/catppuccin-local/main.js mods/catppuccin-tabs/gpui-kit.d.ts mods/catppuccin-tabs/jsconfig.json; do
+for path in view.json shared.json machines.json windows.json installed.json bootstrap-launch.log herdr-app.sock AGENTS.md layouts/.state/catppuccin.json layouts/workstation.json themes/catppuccin-local.json mods/catppuccin-local/main.js mods/catppuccin-tabs/gpui-kit.d.ts mods/catppuccin-tabs/jsconfig.json; do
   git -C "$work/repository" check-ignore --no-index -q ".config/herdr-app/$path"
 done
-for path in settings.json layouts/catppuccin.json themes/catppuccin-frappe.json mods/catppuccin-tabs/main.js; do
+for path in settings.json layouts/catppuccin.json layouts/catppuccin-nvim.json themes/catppuccin-frappe.json mods/catppuccin-tabs/main.js; do
   if git -C "$work/repository" check-ignore --no-index -q ".config/herdr-app/$path"; then
     printf 'portable GUI source unexpectedly ignored: %s\n' "$path" >&2
     exit 1
@@ -284,6 +284,20 @@ while nodes:
     nodes.extend(node.get('children', []))
 else:
     raise AssertionError('Catppuccin layout is missing its tab bar')
+nvim_layout = json.loads((root / 'layouts/catppuccin-nvim.json').read_text())
+nodes = [nvim_layout]
+mods = []
+while nodes:
+    node = nodes.pop()
+    content = node.get('content', {})
+    mods.append(content.get('mod'))
+    if node.get('id') == 'tabs':
+        assert content['props']['panels'] == ['files', 'changes']
+    if content.get('tab'):
+        assert content['pane']['header']['content']['mod'] == 'herdr-nvim-header'
+    nodes.extend(node.get('children', []))
+assert 'herdr-nvim' in mods
+assert any(node['content']['props']['role'] == 'sync' for node in nvim_layout['floating'])
 PY
 [ ! -s "$HERDR_CALLS" ]
 printf 'Herdr TUI and GUI config file links, backups, runtime preservation, reruns, XDG paths, overrides, conflicts, and ignore rules passed.\n'
