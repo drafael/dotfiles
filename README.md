@@ -41,7 +41,7 @@ Package installation and login-shell changes may request your password. Each scr
 
 The default bootstrap scripts install:
 
-- Git, Git LFS, GitHub CLI (`gh`), GitLab CLI (`glab`), Starship, tmux, Neovim, fzf, fd, zoxide, and ripgrep
+- Git, Git LFS, GitHub CLI (`gh`), GitLab CLI (`glab`), Starship, Neovim, fzf, fd, zoxide, and ripgrep
 - btop, htop, LazyGit, Tig, Midnight Commander, Yazi, Midday Commander (`mdc`), jq, tree, and wget
 - Yazi preview support through FFmpeg, 7-Zip, Poppler, `resvg`, and ImageMagick where platform packages are available
 - Node.js and Bun runtimes, plus TypeScript, TypeScript Language Server, and `tsx`
@@ -164,40 +164,11 @@ Use untracked local files for machine-specific settings:
 - `~/.gitconfig.local` for Git identity and credentials
 - `~/.bashrc` for additional Omarchy Bash settings
 
-The tmux project launcher scans `~/code` and `~/src` by default. Override its roots before starting tmux:
-
-```sh
-export TMUX_PROJECT_DIRS="$HOME/code:$HOME/src"
-```
-
-Add this export to `~/.zshrc.local`, or to `~/.bashrc` on Omarchy.
-
 ## Daily commands
-
-### Tmux
-
-Tmux uses `Ctrl-Space` as its prefix.
-
-| Command or binding | Action |
-| --- | --- |
-| `tc NAME` | Create a tmux session |
-| `ta NAME` | Attach to a tmux session |
-| `tl` | List tmux sessions |
-| `tk NAME` | Kill a tmux session |
-| `prefix`, `\|` / `-` | Split right or below |
-| `Ctrl-h/j/k/l` | Navigate Neovim splits and tmux panes |
-| `Ctrl-Shift-h/j/k/l` | Resize Neovim splits or tmux panes |
-| `prefix`, `f` | Search tmux objects with fzf |
-| `prefix`, `p` | Open the project launcher |
-| `prefix`, `T` | Toggle the dark and light themes |
-| `prefix`, `S` | Move or hide the status line |
-| `prefix`, `r` | Reload tmux configuration |
-
-See [share/TMUX.md](share/TMUX.md) for every binding, clipboard behavior, project discovery, and terminal troubleshooting.
 
 ### Herdr TUI (`herdr`)
 
-Run `herdr` from a regular shell to launch or reattach to the persistent terminal session. This configuration accepts **Ctrl-Space or Ctrl-B** as the prefix: press and release it, then press the action key. Inside tmux, use Ctrl-B for Herdr so tmux does not intercept Ctrl-Space.
+Run `herdr` from a regular shell to launch or reattach to the persistent terminal session. This configuration accepts **Ctrl-Space or Ctrl-B** as the prefix: press and release it, then press the action key.
 
 | Command or binding | Action |
 | --- | --- |
@@ -229,7 +200,7 @@ See [Herdr configuration](share/CODING-AGENTS.md#herdr-configuration) for local 
 
 ### Herdr desktop GUI (`herdr-app`)
 
-Run `herdr-app` to open the desktop client. It has no tmux-style prefix: press each shortcut directly. The following are **macOS defaults**; GUI shortcuts are platform-specific and remain machine-local. Check `<HERDR_APP_HOME>/keys.json` (default `~/.config/herdr-app/keys.json`) for your bindings. Mod installers preserve shortcuts already in use.
+Run `herdr-app` to open the desktop client. It has no prefix: press each shortcut directly. The following are **macOS defaults**; GUI shortcuts are platform-specific and remain machine-local. Check `<HERDR_APP_HOME>/keys.json` (default `~/.config/herdr-app/keys.json`) for your bindings. Mod installers preserve shortcuts already in use.
 
 | Command or binding | Action |
 | --- | --- |
@@ -343,8 +314,5 @@ On Omarchy, run `omarchy update` for system updates. Do not use `pacman -Syu` di
 ## Troubleshooting
 
 - Restart Ghostty or Kitty after terminal configuration changes.
-- Run `tmux -V`; this configuration requires tmux 3.3 or newer.
-- Run `infocmp tmux-256color` if colors or modified keys are wrong.
 - On Ubuntu, rerun the bootstrap scripts if the verified Neovim download was interrupted.
-- Review [share/TMUX.md](share/TMUX.md) for terminfo and remote-host instructions.
 - Review [share/INSTALL.md](share/INSTALL.md) for optional editors, containers, terminals, and CLI tools.

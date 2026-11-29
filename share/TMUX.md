@@ -7,11 +7,13 @@ This repository uses a plugin-free tmux configuration for tmux 3.3 or newer. The
 The shell aliases cover common session operations:
 
 ```sh
-tc NAME  # create a session
-ta NAME  # attach to a session
-tl       # list sessions
-tk NAME  # kill a session
+tmux-new NAME     # create a session
+tmux-attach NAME  # attach to a session
+tmux-list         # list sessions
+tmux-kill NAME    # kill a session
 ```
+
+The names are prefixed to avoid shadowing other CLI tools. Open a new shell after updating from the old `tc`/`ta`/`tl`/`tk` aliases; sourcing the file again does not remove aliases already defined.
 
 You can also create or attach to a named session directly:
 
