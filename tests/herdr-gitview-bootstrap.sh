@@ -225,12 +225,13 @@ grep -Fq 'setup deferred' "$work/output"
 [ ! -s "$DOWNLOADS" ]
 mv "$TEST_BIN/herdr-app-away" "$TEST_BIN/herdr-app"
 
-for problem in invalid-status missing-layout missing-nvim backup-failure; do
+for problem in invalid-status missing-layout missing-nvim missing-nvim-header backup-failure; do
   fixture "$problem"
   case $problem in
     invalid-status) export INVALID_STATUS=1 ;;
     missing-layout) rm "$HERDR_APP_HOME/layouts/catppuccin-nvim-gitview.json" ;;
     missing-nvim) rm "$HERDR_APP_HOME/mods/herdr-nvim/bin/herdr-nvim" ;;
+    missing-nvim-header) rm "$HERDR_APP_HOME/mods/herdr-nvim-header/main.js" ;;
     backup-failure) printf 'not a directory\n' >"$HOME/.dotfiles-backups" ;;
   esac
   run_expect 1

@@ -51,9 +51,10 @@ main() {
     defer_setup
     return
   fi
-  [ -x "$HERDR_APP_HOME/mods/herdr-nvim/bin/herdr-nvim" ] &&
-    [ -f "$HERDR_APP_HOME/mods/herdr-nvim-header/main.js" ] ||
+  if [ ! -x "$HERDR_APP_HOME/mods/herdr-nvim/bin/herdr-nvim" ] ||
+    [ ! -f "$HERDR_APP_HOME/mods/herdr-nvim-header/main.js" ]; then
     fail 'herdr-nvim setup is missing; run bootstrap/herdr-nvim.sh first'
+  fi
   herdr_gitview_previous=$(printf '%s\n' "$HERDR_APP_STATUS" | jq -er '.layout | strings | select(length > 0)') ||
     fail 'Herdr GUI status does not name the active layout'
 
