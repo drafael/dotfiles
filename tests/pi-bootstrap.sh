@@ -13,11 +13,15 @@ sed '$d' "$test_repository/bootstrap/coding-agents.sh" >"$work/harness-links.sh"
 printf '\nPLATFORM=${TEST_PLATFORM:-macos}\nlink_harness_configuration\n' >>"$work/harness-links.sh"
 mkdir -p "$work/bin" "$work/home"
 
-# Other agents, Herdr, and npm are already present; none should be executed.
-for tool in claude opencode codex herdr herdr-app npm; do
+# Other agents, Herdr, and npm are already present. Only OpenCode's version
+# is inspected, to determine whether it needs a major-version migration.
+for tool in claude codex herdr herdr-app npm; do
   printf '#!/bin/sh\nexit 99\n' >"$work/bin/$tool"
   chmod +x "$work/bin/$tool"
 done
+
+printf '#!/bin/sh\n[ "$1" = --version ] || exit 99\nprintf "2.4.2\\n"\n' >"$work/bin/opencode"
+chmod +x "$work/bin/opencode"
 
 # Exercise the real download helper without downloading or installing software.
 # The fixture models the managed installer's user-local Pi entrypoint.

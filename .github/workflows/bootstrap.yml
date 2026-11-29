@@ -52,6 +52,9 @@ jobs:
       - name: Test Pi installation routing without system changes
         run: sh tests/pi-bootstrap.sh
 
+      - name: Test OpenCode installation and RevDiff layouts without system changes
+        run: sh tests/opencode-bootstrap.sh
+
       - name: Test Herdr installation, config links, and Pi extension links without system changes
         run: |
           sh tests/herdr-bootstrap.sh
@@ -112,6 +115,7 @@ jobs:
         run: |
           sh tests/fedora-bootstrap.sh
           sh tests/fedora-yazi.sh
+          sh tests/opencode-bootstrap.sh
           sh tests/herdr-bootstrap.sh
           sh tests/herdr-config-links.sh
           sh tests/pi-extension-links.sh

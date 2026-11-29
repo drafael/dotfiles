@@ -20,10 +20,12 @@ printf '\nprint_command_version herdr\nprint_command_version herdr-app\n' >>"$wo
 for utility in awk cat chmod cp dirname grep ln mkdir mktemp rm sh sort tr; do
   ln -s "$(command -v "$utility")" "$work/bin/$utility"
 done
-for tool in claude codex opencode pi npm; do
+for tool in claude codex pi npm; do
   printf '#!/bin/sh\nexit 99\n' >"$work/bin/$tool"
   chmod +x "$work/bin/$tool"
 done
+printf '#!/bin/sh\n[ "$1" = --version ] || exit 99\nprintf "2.4.2\\n"\n' >"$work/bin/opencode"
+chmod +x "$work/bin/opencode"
 cat >"$work/herdr-executable" <<'EOF'
 #!/bin/sh
 set -eu

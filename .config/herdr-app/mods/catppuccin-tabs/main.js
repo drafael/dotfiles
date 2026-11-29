@@ -1,11 +1,12 @@
 // Adapted from Herdr's `tabs` mod (herdrdev/herdr-app 0.1.12, Apache-2.0).
 // Changed: the bar, inactive tabs and closed panel buttons are drawn with
 // t.canvas instead of t.chrome, the active tab with t.background instead of
-// t.raised, and the spinner comes from catppuccin-chrome.
+// t.raised, and the spinner comes from catppuccin-chrome. Layout props can
+// pin the available panels instead of following machine-local welcome choices.
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings } from "herdr";
+import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings, props } from "herdr";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -82,7 +83,7 @@ export default class Tabs extends View {
       ? Math.max(10, (root.traffic_lights[0] + 64) / settings().zoom - (sidebar?.hidden ? 0 : sidebar?.size?.px ?? 0))
       : 10;
     const panel = find(root, "panel"), body = find(root, "panel-body");
-    const enabled = shared("workspace.panels") ?? ["files", "changes"];
+    const enabled = props()?.panels ?? shared("workspace.panels") ?? ["files", "changes"];
     this.syncPanel(space, panel, body, enabled);
     const panelButton = (id, label, icon) => {
       const on = panel && !panel.hidden && body?.active === id;

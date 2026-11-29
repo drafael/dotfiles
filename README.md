@@ -37,7 +37,7 @@ On macOS, the script installs Homebrew when needed and uses its unversioned `nod
 ./bootstrap/bootstrap.sh --javascript-runtime-manager=mise
 ```
 
-Package installation and login-shell changes may request your password. Each script installs missing tools without upgrading tools that are already present. If a package or download fails, fix the reported problem and run the same command again.
+Package installation and login-shell changes may request your password. Each script installs missing tools without upgrading tools that are already present, except that `coding-agents.sh` automatically migrates OpenCode V1 to V2 after backing up its configuration (outside Omarchy). If a package or download fails, fix the reported problem and run the same command again.
 
 The default bootstrap scripts install:
 
@@ -204,7 +204,7 @@ git pull --ff-only
 ./bootstrap/bootstrap.sh
 ```
 
-The bootstrap scripts remain install-only: rerunning them does not upgrade existing tools. They are idempotent and leave correct symlinks unchanged. Inspect `~/.dotfiles-backups/` to restore a configuration that the bootstrap scripts replaced.
+The bootstrap scripts normally install only missing tools. The exception is [OpenCode V1 to V2 migration](share/CODING-AGENTS.md#opencode-installation-and-upgrades): `coding-agents.sh` backs up V1 configuration and migrates through the existing installation owner, except on Omarchy. Reruns leave existing V2 installations and correct symlinks unchanged. Inspect `~/.dotfiles-backups/` to restore a configuration that the bootstrap scripts replaced.
 
 To update installed tools separately, run as your normal user:
 

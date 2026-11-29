@@ -292,6 +292,18 @@ grep -Eq '^UPDATED +@openai/codex ' "$work/output"
 assert_absent '^SKIPPED +(opencode|codex) ' "$work/output"
 rm "$work/bin/opencode" "$work/bin/codex"
 
+# Recognize both official V2 package names without migrating V1 installs or
+# bypassing the npm lifecycle policy (the V2 CLI requires postinstall).
+reset_state
+jq '.formulae += [{name:"opencode-v2",full_name:"anomalyco/tap/opencode-v2",installed:[{version:"2.0.0"}],outdated:true,pinned:false}]' "$STATE/brew.json" >"$STATE/next"
+mv "$STATE/next" "$STATE/brew.json"
+printf '{"dependencies":{"@opencode/cli":{"version":"2.0.0","wanted":"2.4.2"}}}\n' >"$STATE/npm.json"
+run_expect 2
+grep -Fxq 'brew upgrade --no-ask --formula anomalyco/tap/opencode-v2' "$CALLS"
+grep -Eq '^UPDATED +anomalyco/tap/opencode-v2 ' "$work/output"
+grep -Eq '^SKIPPED +@opencode/cli .*lifecycle' "$work/output"
+assert_absent '^npm install' "$CALLS"
+
 reset_state
 printf '{"dependencies":{"typescript":{"version":"3.0.0","wanted":"2.0.0"}}}\n' >"$STATE/npm.json"
 run_expect 2

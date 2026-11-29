@@ -272,7 +272,18 @@ assert set(settings) == {
 }
 assert settings['sounds'] == {'enabled': True}
 assert settings['theme'] == 'catppuccin-frappe'
-assert json.loads((root / 'layouts/catppuccin.json').read_text())['theme']['dark'] == 'catppuccin-frappe'
+layout = json.loads((root / 'layouts/catppuccin.json').read_text())
+assert layout['theme']['dark'] == 'catppuccin-frappe'
+nodes = [layout]
+while nodes:
+    node = nodes.pop()
+    if node.get('id') == 'tabs':
+        assert node['content']['mod'] == 'catppuccin-tabs'
+        assert node['content']['props']['panels'] == ['files', 'changes']
+        break
+    nodes.extend(node.get('children', []))
+else:
+    raise AssertionError('Catppuccin layout is missing its tab bar')
 PY
 [ ! -s "$HERDR_CALLS" ]
 printf 'Herdr TUI and GUI config file links, backups, runtime preservation, reruns, XDG paths, overrides, conflicts, and ignore rules passed.\n'

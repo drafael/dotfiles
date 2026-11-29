@@ -31,7 +31,7 @@ bootstrap_packages() {
     # Herdr uses Homebrew on macOS. Other agent identities recognize existing
     # package-managed installs; bootstrap uses native installers (npm for Codex)
     # when those agents are missing.
-    macos:brew-formula:agents) package_list='herdr opencode pi-coding-agent' ;;
+    macos:brew-formula:agents) package_list='herdr opencode opencode-v2 pi-coding-agent' ;;
     macos:brew-cask:agents) package_list='herdr-app claude-code codex' ;;
     ubuntu:system:prerequisites) package_list='software-properties-common curl ca-certificates xz-utils python3 snapd' ;;
     ubuntu:system:cli)
@@ -66,7 +66,7 @@ bootstrap_packages() {
     arch:system:extras) package_list='mise ca-certificates gnupg jq unzip' ;;
     omarchy:system:extras) package_list='mise-bin 1password 1password-cli ca-certificates curl gnupg jq unzip' ;;
     *:npm:javascript) package_list='typescript typescript-language-server tsx' ;;
-    *:npm:agents) package_list='@openai/codex @earendil-works/pi-coding-agent @badlogic/pi-coding-agent @anthropic-ai/claude-code opencode-ai' ;;
+    *:npm:agents) package_list='@openai/codex @earendil-works/pi-coding-agent @badlogic/pi-coding-agent @anthropic-ai/claude-code opencode-ai @opencode/cli' ;;
     *:mise:javascript) package_list='node bun' ;;
     *:mise:agents) package_list='claude codex opencode pi' ;;
     omarchy:mise:extras) package_list='gh' ;;

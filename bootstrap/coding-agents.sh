@@ -17,6 +17,7 @@ usage() {
     'Usage: coding-agents.sh' \
     '' \
     'Install missing coding-agent tools, integrations, and shared harness configuration.' \
+    'Automatically migrate OpenCode V1 to V2 after a configuration backup (except Omarchy).' \
     'Herdr Codex, Claude, OpenCode, and Copilot setup requires Python 3.11+ and jq; configuration is validated before Herdr writes.'
 }
 
@@ -226,8 +227,48 @@ install_agents() {
   fi
 
   if ! command -v opencode >/dev/null 2>&1; then
-    download_installer OpenCode /bin/bash https://opencode.ai/install --no-modify-path
+    download_installer OpenCode /bin/bash https://opencode.ai/v2/install --no-modify-path
+    require_command opencode
   fi
+  opencode_version=$(opencode --version) || fail 'cannot read the installed OpenCode version'
+  case $opencode_version in
+    2.*|v2.*|opencode\ 2.*|opencode\ v2.*) ;;
+    1.*|v1.*|opencode\ 1.*|opencode\ v1.*)
+      if ! opencode upgrade --help 2>&1 | grep -q -- '--major'; then
+        fail 'this OpenCode V1 lacks upgrade --major; update it with its installation owner, then rerun bootstrap'
+      fi
+      create_backup_dir
+      opencode_migration_backup=$(mktemp -d "$BACKUP_DIR/opencode-v1.XXXXXX")
+      opencode_config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+      if [ -d "$opencode_config_dir" ]; then
+        cp -Rp "$opencode_config_dir/." "$opencode_migration_backup/config"
+      fi
+      # OPENCODE_CONFIG_DIR supplements global config in V1, rather than
+      # replacing it. Preserve both roots when an override is configured.
+      if [ -n "${OPENCODE_CONFIG_DIR:-}" ] && [ "$OPENCODE_CONFIG_DIR" != "$opencode_config_dir" ] && [ -d "$OPENCODE_CONFIG_DIR" ]; then
+        cp -Rp "$OPENCODE_CONFIG_DIR/." "$opencode_migration_backup/config-override"
+      fi
+      opencode_preferences="${XDG_STATE_HOME:-$HOME/.local/state}/opencode/kv.json"
+      if [ -f "$opencode_preferences" ]; then
+        cp -p "$opencode_preferences" "$opencode_migration_backup/kv.json"
+      fi
+      printf '%s\n' "$opencode_version" >"$opencode_migration_backup/version.txt"
+      printf 'OpenCode V1 migration backup: %s\n' "$opencode_migration_backup"
+      info 'Migrating OpenCode V1 to V2 using its existing installation owner'
+      # OpenCode handles the npm package/formula rename and attempts to restore
+      # V1 if installation fails. Do not add a second package-manager adapter.
+      opencode upgrade --major || fail "OpenCode migration failed; backup: $opencode_migration_backup"
+      hash -r 2>/dev/null || true
+      opencode_version=$(opencode --version) || fail "OpenCode is unavailable after migration; backup: $opencode_migration_backup"
+      # V1's upgrade command can exit zero after an installation failure.
+      case $opencode_version in
+        2.*|v2.*|opencode\ 2.*|opencode\ v2.*) ;;
+        *) fail "OpenCode migration did not activate V2; backup: $opencode_migration_backup" ;;
+      esac
+      info 'OpenCode V2 installed; start opencode once to migrate terminal preferences and verify third-party plugins'
+      ;;
+    *) fail "unrecognized OpenCode version: $opencode_version" ;;
+  esac
 
   if ! command -v pi >/dev/null 2>&1; then
     download_installer Pi sh https://pi.dev/install.sh
@@ -539,6 +580,20 @@ install_herdr_copilot_integration() {
 }
 
 opencode_revdiff_is_installed() {
+  opencode_version=$(opencode --version) || return 1
+  case $opencode_version in
+    2.*|v2.*|opencode\ 2.*|opencode\ v2.*)
+      opencode_config_dir="${OPENCODE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/opencode}"
+      # V2 discovers this CLI-only plugin automatically; no config entry or
+      # V1 command/tool files are installed by RevDiff's version-aware setup.
+      for relative_path in tui.ts claims.ts launcher.ts package.json scripts/launch-revdiff.sh scripts/agentdeck-window.sh; do
+        [ -f "$opencode_config_dir/plugins/revdiff/$relative_path" ] || return 1
+      done
+      return 0
+      ;;
+    1.*|v1.*|opencode\ 1.*|opencode\ v1.*) ;;
+    *) return 1 ;;
+  esac
   opencode_config_dir="$HOME/.config/opencode"
   for relative_path in \
     commands/revdiff.md \

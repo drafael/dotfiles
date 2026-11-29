@@ -84,7 +84,10 @@
           "id": "tabs",
           "type": "block",
           "content": {
-            "mod": "catppuccin-tabs"
+            "mod": "catppuccin-tabs",
+            "props": {
+              "panels": ["files", "changes"]
+            }
           },
           "size": {
             "px": 46
