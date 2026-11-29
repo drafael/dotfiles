@@ -176,7 +176,7 @@ for scenario in default xdg override linked empty backup-failed failed silent mi
   [ "$(wc -l <"$MIGRATION_STATE/calls" | tr -d ' ')" = 1 ]
   snapshot=$(find "$HOME/.dotfiles-backups" -name version.txt -print)
   [ "$(cat "$snapshot")" = 1.19.6 ]
-  [ "$(ls -ld "${snapshot%/*}" | awk '{print substr($1, 1, 10)}')" = drwx------ ]
+  [ -n "$(find "${snapshot%/*}" -prune -type d -perm 0700 -print)" ]
   if [ "$scenario" != empty ]; then
     cmp "${snapshot%/*}/$MIGRATION_SNAPSHOT_DIR/opencode.json" "$MIGRATION_CONFIG/opencode.json"
     cmp "${snapshot%/*}/$MIGRATION_SNAPSHOT_DIR/plugins/custom.js" "$MIGRATION_CONFIG/plugins/custom.js"
