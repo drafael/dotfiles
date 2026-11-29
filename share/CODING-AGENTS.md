@@ -43,11 +43,11 @@ Update the Homebrew TUI with `./update.sh` or `brew upgrade herdr`, not `herdr u
 
 ## Herdr GUI configuration
 
-`.config/herdr-app/` contains the portable GUI preferences, the original Catppuccin layout, the `catppuccin-nvim` variant, five personal Catppuccin mods, icons, and all four flavor themes. Frappé is the default theme in `settings.json` and the layout's dark theme; the layout retains Latte for light appearance. Shared preferences include dark appearance, disabled ligatures, and disabled telemetry. Fonts use Herdr's defaults; workstation-specific fonts, binary paths, worktree paths, and remote-host definitions are not included. Platform-specific shipped keyboard bindings are not copied.
+`.config/herdr-app/` contains the portable GUI preferences, the original Catppuccin layout, the `catppuccin-nvim` and `catppuccin-nvim-gitview` variants, five personal Catppuccin mods, icons, and all four flavor themes. Frappé is the default theme in `settings.json` and the layout's dark theme; the layout retains Latte for light appearance. Shared preferences include dark appearance, disabled ligatures, and disabled telemetry. Fonts use Herdr's defaults; workstation-specific fonts, binary paths, worktree paths, and remote-host definitions are not included. Platform-specific shipped keyboard bindings are not copied.
 
 `bootstrap/link-dotfiles.sh` links an explicit list of portable assets: `settings.json` and the individual personal layout, theme, and mod entries into `${HERDR_APP_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/herdr-app}`. The home and its `layouts`, `themes`, and `mods` directories remain real. Conflicting managed entries are backed up under `~/.dotfiles-backups/`; directory symlinks require manual migration. Shipped files, layout click state, sessions, sockets, caches, and window state remain machine-local and are not tracked. The mods' generated type declarations and editor configuration are ignored. Extra files in the checkout are not discovered or linked, even if they sit alongside the managed layouts, themes, or mods. Remote machines and connections come from each destination machine's own Herdr/core configuration, not from this repository.
 
-On a fresh machine, the default Herdr layout gets Frappé from settings. To select the full Catppuccin layout after opening the GUI, run `herdr-app do layout.switch --name catppuccin`. Bootstrap does not copy the runtime state that records the selected layout or launch the app. The Catppuccin tab bar's `content.props.panels` in `layouts/catppuccin.json` pins the Files and Changes buttons on every machine, overriding the machine-local welcome selection. Set it to `["files"]`, `["changes"]`, or `[]` to choose the buttons; remove the property to follow Herdr's welcome choices again. Bootstrap already links the layout and its tab mod, so no `shared.json` copy or startup-state edit is needed. Panel open/closed state remains local and remembered per space. The Files and Changes mods run shell/Git commands and read project files; submitting a commit message stages all changes and commits them. These personal clones do not automatically receive shipped-mod fixes.
+On a fresh machine, the default Herdr layout gets Frappé from settings. To select the full Catppuccin layout after opening the GUI, run `herdr-app do layout.switch --name catppuccin`. Dotfile linking does not copy the runtime state that records the selected layout or launch the app; the GUI mod setup steps below start it when needed. The Catppuccin tab bar's `content.props.panels` in `layouts/catppuccin.json` pins the Files and Changes buttons on every machine, overriding the machine-local welcome selection. Set it to `["files"]`, `["changes"]`, or `[]` to choose the buttons; remove the property to follow Herdr's welcome choices again. Bootstrap already links the layout and its tab mod, so no `shared.json` copy or startup-state edit is needed. Panel open/closed state remains local and remembered per space. The Files and Changes mods run shell/Git commands and read project files; submitting a commit message stages all changes and commits them. These personal clones do not automatically receive shipped-mod fixes.
 
 ## Herdr Neovim GUI restore
 
@@ -63,7 +63,24 @@ The installer requires a running Herdr GUI and Neovim 0.10+. Do not switch layou
 
 On Linux without `DISPLAY` or `WAYLAND_DISPLAY`, a closed GUI is not launched. If the GUI is missing or does not respond after launch, setup is deferred too. Launch attempts are logged in `<HERDR_APP_HOME>/bootstrap-launch.log`. In these cases, the Neovim step prints the finish command and returns successfully without installing the mod. When it is running, the script backs up `keys.json` and `catppuccin-nvim.json`, selects that layout, invokes the pinned official installer, checks the installed runtime and Neovim version, and checks both mods. Repeating it reapplies the same release and repairs its setup. Existing shortcuts are preserved; upstream reports conflicts instead of overwriting them. With free keys, Files / Cmd-E toggles the tree and Neovim, Cmd-O opens the agent-file picker, and Cmd-Shift-E focuses the tree.
 
-`HERDR_APP_HOME` selects a custom GUI home; otherwise `$XDG_CONFIG_HOME/herdr-app` is used. The original `catppuccin` layout remains available. If installation or a runtime/mod check fails, the script restores the previous layout selection when possible and reports the configuration backup. It does not roll back partial upstream installer changes; inspect them before retrying. Third-party mod code runs Neovim, `hc`, Git and local file operations, and can read project files and agent session logs.
+`HERDR_APP_HOME` selects a custom GUI home; otherwise `$XDG_CONFIG_HOME/herdr-app` is used. The original `catppuccin` layout remains available. Running this step alone selects `catppuccin-nvim`; the following Gitview step selects the combined layout. If installation or a runtime/mod check fails, the script restores the previous layout selection when possible and reports the configuration backup. It does not roll back partial upstream installer changes; inspect them before retrying. Third-party mod code runs Neovim, `hc`, Git and local file operations, and can read project files and agent session logs.
+
+## Herdr Gitview GUI restore
+
+The default bootstrap runs `bootstrap/herdr-gitview.sh` after `herdr-nvim.sh`. It restores [herdr-gitview](https://github.com/ChmaraX/herdr-gitview) **v0.6.0** and selects the tracked `catppuccin-nvim-gitview` layout. The combined layout retains Neovim's Files panel and pane header, replacing only the Changes panel with Gitview. The original layouts remain available.
+
+Gitview uses the same GUI startup, readiness wait, and headless deferral as Neovim. If setup was deferred, open the GUI, then run:
+
+```sh
+./bootstrap/herdr-nvim.sh
+./bootstrap/herdr-gitview.sh
+```
+
+Gitview requires the linked combined layout, completed Neovim setup, and `git`, `hc`, `bash`, `curl`, and `jq` on PATH. The script backs up the combined layout and existing keys before selecting it, invokes the pinned official checksum-verifying release installer, validates the installed engine with a read-only Git status of this checkout, and checks all nine mods. Repeating the step reapplies the same release. Failure restores the previous layout selection when possible and reports the backup; it does not roll back partial installer changes.
+
+The tracked layout already contains Gitview's Changes entry, making the installer's atomic layout patch a no-op and preserving its dotfile symlink. Binaries, generated absolute paths in `mods/gitview/config.json`, cached images, review notes, traces, and platform-specific key bindings stay machine-local. No Rust toolchain is needed. Existing shortcuts are kept. With free keys, Cmd-Shift-G toggles Changes and Cmd-G opens Gitview in a tab; Linux uses Ctrl-Alt-Shift-G and Ctrl-Alt-G.
+
+Gitview runs programs and reads project files. Staging, unstaging, discarding, and committing modify the chosen repository; discard asks for confirmation. Commit uses staged changes, or stages and commits everything when nothing is staged. Notes can be pasted into an agent's input or submitted explicitly. Diagnostic traces are local under `<HERDR_APP_HOME>/data/gitview/trace`; the command palette can turn tracing off. The upstream GUI is tested on macOS; Linux bundles are available, but upstream marks the Linux GUI untested.
 
 ## Herdr configuration
 
@@ -80,7 +97,7 @@ To link configuration separately and validate it:
 herdr config check
 ```
 
-The bootstrap scripts do not launch, stop, or reload Herdr. Apply changes to an already-running default session with `herdr server reload-config`, or use `herdr --session NAME server reload-config` for a named session. These commands reload configuration; they do not upgrade Herdr or reinstall agent integrations.
+TUI configuration linking does not launch, stop, or reload Herdr. Apply changes to an already-running default session with `herdr server reload-config`, or use `herdr --session NAME server reload-config` for a named session. These commands reload configuration; they do not upgrade Herdr or reinstall agent integrations.
 
 ## Pi installation and migration
 

@@ -57,6 +57,39 @@ require_command() {
   command -v "$1" >/dev/null 2>&1 || fail "required command not found: $1"
 }
 
+# Reuse or start the installed GUI for both mod restorers. Callers provide
+# HERDR_APP_HOME and check their prerequisites first. A false result means
+# setup can be deferred; a successful call leaves its JSON in HERDR_APP_STATUS.
+herdr_app_ready() {
+  if HERDR_APP_STATUS=$(herdr-app status 2>/dev/null); then
+    return 0
+  fi
+  case $PLATFORM in
+    ubuntu|fedora|arch|omarchy)
+      if [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+        warn 'no Linux desktop display is available; not launching the Herdr GUI'
+        return 1
+      fi
+      ;;
+  esac
+  require_command nohup
+  herdr_app_launch_log="$HERDR_APP_HOME/bootstrap-launch.log"
+  info 'Opening the Herdr GUI for mod setup'
+  # Keep the GUI alive after bootstrap exits, retaining its selected home.
+  (umask 077; exec nohup herdr-app </dev/null >>"$herdr_app_launch_log" 2>&1) &
+  herdr_app_wait=0
+  # Read by both mod restorers; lib.sh is also linted independently.
+  # shellcheck disable=SC2034
+  until HERDR_APP_STATUS=$(herdr-app status 2>/dev/null); do
+    if [ "$herdr_app_wait" -ge 30 ]; then
+      warn "Herdr GUI did not respond within 30 seconds; see $herdr_app_launch_log"
+      return 1
+    fi
+    sleep 1
+    herdr_app_wait=$((herdr_app_wait + 1))
+  done
+}
+
 detect_platform() {
   case $(uname -s) in
     Darwin)

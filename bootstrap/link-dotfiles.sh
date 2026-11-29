@@ -115,7 +115,8 @@ link_herdr_app_config() {
     themes/catppuccin-macchiato.json themes/catppuccin-mocha.json \
     mods/catppuccin-changes mods/catppuccin-chrome mods/catppuccin-files \
     mods/catppuccin-status mods/catppuccin-tabs \
-    layouts/catppuccin.json layouts/catppuccin-nvim.json layouts/catppuccin.svg; do
+    layouts/catppuccin.json layouts/catppuccin-nvim.json \
+    layouts/catppuccin-nvim-gitview.json layouts/catppuccin.svg; do
     herdr_app_source="$SOURCE_CONFIG_DIR/herdr-app/$herdr_app_entry"
     [ -e "$herdr_app_source" ] || continue
     link_path_resolved "$herdr_app_source" "$herdr_app_dir/$herdr_app_entry"

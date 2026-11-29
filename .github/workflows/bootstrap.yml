@@ -40,7 +40,7 @@ jobs:
         run: |
           for script in ./update.sh bootstrap/bootstrap.sh bootstrap/1password.sh \
             bootstrap/cli-tools.sh bootstrap/coding-agents.sh bootstrap/containers.sh \
-            bootstrap/fonts.sh bootstrap/gui-editors.sh bootstrap/herdr-nvim.sh bootstrap/java.sh \
+            bootstrap/fonts.sh bootstrap/gui-editors.sh bootstrap/herdr-nvim.sh bootstrap/herdr-gitview.sh bootstrap/java.sh \
             bootstrap/javascript.sh bootstrap/link-dotfiles.sh \
             bootstrap/terminal-tools.sh bootstrap/verify.sh; do
             "$script" --help >/dev/null
@@ -61,8 +61,10 @@ jobs:
           sh tests/herdr-config-links.sh
           sh tests/pi-extension-links.sh
 
-      - name: Test Herdr Neovim GUI restore without system changes
-        run: sh tests/herdr-nvim-bootstrap.sh
+      - name: Test Herdr Neovim and Gitview GUI restore without system changes
+        run: |
+          sh tests/herdr-nvim-bootstrap.sh
+          sh tests/herdr-gitview-bootstrap.sh
 
       - name: Test Herdr Codex configuration and bootstrap without system changes
         run: |
@@ -119,6 +121,7 @@ jobs:
           sh tests/fedora-bootstrap.sh
           sh tests/fedora-yazi.sh
           sh tests/herdr-nvim-bootstrap.sh
+          sh tests/herdr-gitview-bootstrap.sh
           sh tests/opencode-bootstrap.sh
           sh tests/herdr-bootstrap.sh
           sh tests/herdr-config-links.sh
@@ -140,7 +143,7 @@ jobs:
           done
           for script in ./update.sh bootstrap/bootstrap.sh bootstrap/1password.sh \
             bootstrap/cli-tools.sh bootstrap/coding-agents.sh bootstrap/containers.sh \
-            bootstrap/fonts.sh bootstrap/gui-editors.sh bootstrap/herdr-nvim.sh bootstrap/java.sh \
+            bootstrap/fonts.sh bootstrap/gui-editors.sh bootstrap/herdr-nvim.sh bootstrap/herdr-gitview.sh bootstrap/java.sh \
             bootstrap/javascript.sh bootstrap/link-dotfiles.sh \
             bootstrap/terminal-tools.sh bootstrap/verify.sh; do
             "$script" --help >/dev/null

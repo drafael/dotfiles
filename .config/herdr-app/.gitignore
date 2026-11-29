@@ -10,6 +10,7 @@
 /layouts/*
 !/layouts/catppuccin.json
 !/layouts/catppuccin-nvim.json
+!/layouts/catppuccin-nvim-gitview.json
 !/layouts/catppuccin.svg
 /themes/*
 !/themes/catppuccin-latte.json

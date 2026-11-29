@@ -44,33 +44,11 @@ main() {
   require_command jq
   [ -f "$HERDR_APP_HOME/layouts/catppuccin-nvim.json" ] ||
     fail 'catppuccin-nvim layout is missing; run bootstrap/link-dotfiles.sh first'
-  if ! herdr_nvim_status=$(herdr-app status 2>/dev/null); then
-    case $PLATFORM in
-      ubuntu|fedora|arch|omarchy)
-        if [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
-          warn 'no Linux desktop display is available; not launching the Herdr GUI'
-          defer_setup
-          return
-        fi
-        ;;
-    esac
-    require_command nohup
-    herdr_nvim_launch_log="$HERDR_APP_HOME/bootstrap-launch.log"
-    info 'Opening the Herdr GUI for Neovim setup'
-    # Keep the GUI alive after bootstrap exits, retaining its selected home.
-    (umask 077; exec nohup herdr-app </dev/null >>"$herdr_nvim_launch_log" 2>&1) &
-    herdr_nvim_wait=0
-    until herdr_nvim_status=$(herdr-app status 2>/dev/null); do
-      if [ "$herdr_nvim_wait" -ge 30 ]; then
-        warn "Herdr GUI did not respond within 30 seconds; see $herdr_nvim_launch_log"
-        defer_setup
-        return
-      fi
-      sleep 1
-      herdr_nvim_wait=$((herdr_nvim_wait + 1))
-    done
+  if ! herdr_app_ready; then
+    defer_setup
+    return
   fi
-  herdr_nvim_previous=$(printf '%s\n' "$herdr_nvim_status" | jq -er '.layout | strings | select(length > 0)') ||
+  herdr_nvim_previous=$(printf '%s\n' "$HERDR_APP_STATUS" | jq -er '.layout | strings | select(length > 0)') ||
     fail 'Herdr GUI status does not name the active layout'
 
   # The upstream installer merges free keys and edits only the shown layout.

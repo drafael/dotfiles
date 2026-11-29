@@ -100,6 +100,7 @@ main() {
   run_category 'Coding agents' coding-agents.sh
   run_category 'Dotfile links' link-dotfiles.sh
   run_category 'Herdr Neovim GUI setup' herdr-nvim.sh
+  run_category 'Herdr Gitview GUI setup' herdr-gitview.sh
   run_category 'Installation verification' verify.sh
 
   info 'Next steps'
@@ -111,7 +112,7 @@ main() {
   printf '%s\n' \
     '3. In Codex, open /hooks and trust the RevDiff planning hook.' \
     '4. Add your Git identity to ~/.gitconfig.local.' \
-    '5. If Herdr Neovim setup was deferred, open the GUI and run ./bootstrap/herdr-nvim.sh.'
+    '5. If Herdr mod setup was deferred, open the GUI and run ./bootstrap/herdr-nvim.sh, then ./bootstrap/herdr-gitview.sh.'
 }
 
 main "$@"

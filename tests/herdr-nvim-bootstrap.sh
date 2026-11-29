@@ -237,7 +237,7 @@ cp "$repository/bootstrap/lib.sh" "$repository/bootstrap/packages.sh" "$chain/bo
 sed '$d' "$repository/bootstrap/bootstrap.sh" >"$chain/bootstrap/bootstrap.sh"
 printf '\nbootstrap_init() { PLATFORM=ubuntu; }\nmain "$@"\n' >>"$chain/bootstrap/bootstrap.sh"
 CHAIN_CALLS="$chain/calls"; export CHAIN_CALLS
-for category in cli-tools 1password javascript java fonts terminal-tools coding-agents link-dotfiles herdr-nvim verify; do
+for category in cli-tools 1password javascript java fonts terminal-tools coding-agents link-dotfiles herdr-nvim herdr-gitview verify; do
   printf '#!/bin/sh\nprintf "%%s\\n" "${0##*/}" >>"$CHAIN_CALLS"\n' >"$chain/bootstrap/$category.sh"
   chmod +x "$chain/bootstrap/$category.sh"
 done
@@ -246,6 +246,6 @@ python3 - "$CHAIN_CALLS" <<'PY'
 import sys
 from pathlib import Path
 calls = Path(sys.argv[1]).read_text().splitlines()
-assert calls.index('link-dotfiles.sh') < calls.index('herdr-nvim.sh') < calls.index('verify.sh')
+assert calls.index('link-dotfiles.sh') < calls.index('herdr-nvim.sh') < calls.index('herdr-gitview.sh') < calls.index('verify.sh')
 PY
 printf 'Herdr nvim bootstrap restore, GUI auto-start/readiness, headless deferral, pinned installer, backups, overrides, failures, and category order checks passed.\n'

@@ -51,7 +51,7 @@ The default bootstrap scripts install:
 - 1Password desktop app and CLI (`op`); pass `--onepassword-cli-only` on headless Linux
 - Claude Code, Codex, OpenCode, and Pi outside Omarchy
 - Herdr TUI and Herdr GUI (`herdr-app`) through Homebrew on macOS or their official installers on Linux
-- The Catppuccin Neovim GUI layout and herdr-nvim; bootstrap starts the installed GUI when needed, except on headless Linux
+- Catppuccin GUI layouts with herdr-nvim and herdr-gitview; bootstrap starts the installed GUI when needed, except on headless Linux
 - RevDiff plus its Claude Code, Codex, OpenCode, and Pi integrations, including automatic plan review where supported
 
 The bootstrap scripts can be run independently by category:
@@ -66,6 +66,7 @@ The bootstrap scripts can be run independently by category:
 | `coding-agents.sh` | Claude Code, Codex, OpenCode, Pi, Herdr TUI and GUI, RevDiff integrations, and shared harness configuration |
 | `link-dotfiles.sh` | Repository configuration links and shell integration |
 | `herdr-nvim.sh` | Start the installed GUI if needed, restore the pinned Neovim mod, and select `catppuccin-nvim` |
+| `herdr-gitview.sh` | Restore pinned Gitview after Neovim setup and select `catppuccin-nvim-gitview` |
 | `verify.sh` | Read-only installed-version summary |
 | `containers.sh` | Optional Docker- or Podman-based runtime and local Kubernetes tools |
 | `gui-editors.sh` | Optional IntelliJ IDEA, VS Code, Cursor, and Zed installation |
@@ -78,7 +79,7 @@ Run a category from the repository root when only that part of the workstation n
 ./bootstrap/link-dotfiles.sh
 ```
 
-To restore the Neovim GUI setup on a new workstation, run the default bootstrap. It starts the installed Herdr GUI when needed and waits up to 30 seconds for it to respond. On headless Linux or if startup fails, open Herdr later and run `./bootstrap/herdr-nvim.sh` to finish deferred setup. This installs the mods and merges their shortcuts while preserving existing bindings; it does not copy terminal sessions or machine-local state. See [Herdr Neovim GUI restore](share/CODING-AGENTS.md#herdr-neovim-gui-restore).
+To restore the Neovim and Gitview GUI setup on a new workstation, run the default bootstrap. It starts the installed Herdr GUI when needed, waits up to 30 seconds for it to respond, restores Neovim, then restores Gitview and selects `catppuccin-nvim-gitview`. On headless Linux or if startup fails, open Herdr later and run `./bootstrap/herdr-nvim.sh`, then `./bootstrap/herdr-gitview.sh`. Both steps preserve existing shortcuts and leave terminal sessions and machine-local state out of Git. See [Neovim restore](share/CODING-AGENTS.md#herdr-neovim-gui-restore) and [Gitview restore](share/CODING-AGENTS.md#herdr-gitview-gui-restore).
 
 The [CI workflow for the bootstrap scripts](.github/workflows/bootstrap.yml) checks POSIX shell syntax and non-installing `--help` paths on Ubuntu and macOS, runs ShellCheck on Ubuntu, and checks Fedora detection and package names in a Fedora container. It does not run a privileged workstation install or exercise Arch and Omarchy at runtime.
 
@@ -173,6 +174,8 @@ Add this export to `~/.zshrc.local`, or to `~/.bashrc` on Omarchy.
 
 ## Daily commands
 
+### Tmux
+
 Tmux uses `Ctrl-Space` as its prefix.
 
 | Command or binding | Action |
@@ -191,6 +194,122 @@ Tmux uses `Ctrl-Space` as its prefix.
 | `prefix`, `r` | Reload tmux configuration |
 
 See [share/TMUX.md](share/TMUX.md) for every binding, clipboard behavior, project discovery, and terminal troubleshooting.
+
+### Herdr TUI (`herdr`)
+
+Run `herdr` from a regular shell to launch or reattach to the persistent terminal session. This configuration accepts **Ctrl-Space or Ctrl-B** as the prefix: press and release it, then press the action key. Inside tmux, use Ctrl-B for Herdr so tmux does not intercept Ctrl-Space.
+
+| Command or binding | Action |
+| --- | --- |
+| `herdr` | Launch or reattach to the default session |
+| `herdr --session NAME` | Launch or attach to a separate named session |
+| `prefix`, `?` | Show active keybindings |
+| `prefix`, `q` | Detach; panes keep running |
+| `prefix`, `w` | Open the workspace picker |
+| `prefix`, `Shift-N` | Create a workspace |
+| `prefix`, `Shift-W` | Rename the workspace |
+| `prefix`, `Shift-D` | Close the workspace |
+| `prefix`, `c` | Create a tab |
+| `prefix`, `n` / `p` | Next / previous tab |
+| `prefix`, `1`–`9` | Select a tab |
+| `prefix`, `Shift-T` | Rename the tab |
+| `prefix`, `v` / `-` | Split right / below |
+| `prefix`, `h/j/k/l` | Focus the left / down / up / right pane |
+| `prefix`, `z` | Toggle pane zoom |
+| `prefix`, `r` | Enter pane resize mode |
+| `prefix`, `x` | Close the focused pane |
+| `prefix`, `Shift-X` | Close the tab |
+| `prefix`, `b` | Toggle the sidebar |
+| `prefix`, `s` | Open settings |
+| `prefix`, `Shift-R` | Reload configuration |
+
+Closing a pane or tab ends its programs; detaching does not. `prefix`, `e` edits scrollback, not a herdr-nvim sidebar: the TUI Neovim/Gitview plugins are not installed by this bootstrap.
+
+See [Herdr configuration](share/CODING-AGENTS.md#herdr-configuration) for local overrides and the [upstream keyboard guide](https://herdr.dev/tui/docs/keyboard/) for navigation modes and terminal key limitations. `herdr --default-config` prints the installed version's defaults.
+
+### Herdr desktop GUI (`herdr-app`)
+
+Run `herdr-app` to open the desktop client. It has no tmux-style prefix: press each shortcut directly. The following are **macOS defaults**; GUI shortcuts are platform-specific and remain machine-local. Check `<HERDR_APP_HOME>/keys.json` (default `~/.config/herdr-app/keys.json`) for your bindings. Mod installers preserve shortcuts already in use.
+
+| Command or binding | Action |
+| --- | --- |
+| `herdr-app` | Open the desktop GUI |
+| `Cmd-N` | Create a space |
+| `Ctrl-1`–`Ctrl-9` | Select a space |
+| `Cmd-Alt-[` / `Cmd-Alt-]` | Previous / next space |
+| `Cmd-[` / `Cmd-]` | Previous / next agent |
+| `Shift-F2` | Rename the space |
+| `Cmd-T` / `F2` / `Cmd-W` | Create / rename / close a tab |
+| `Ctrl-Tab` / `Ctrl-Shift-Tab` | Next / previous tab |
+| `Cmd-1`–`Cmd-9` | Select a tab |
+| `Cmd-D` / `Cmd-Shift-D` | Split right / below |
+| `Cmd-Alt-arrow` | Focus the neighboring pane |
+| `Cmd-Alt-Shift-arrow` | Swap panes in that direction |
+| `Cmd-Shift-Enter` | Toggle pane zoom |
+| `Cmd-Shift-W` | Close the focused pane |
+| `Cmd-B` | Toggle the spaces/agents sidebar |
+| `Cmd-Shift-P` | Open the command palette |
+| `Cmd-Shift-L` | Cycle layouts |
+| `Cmd-,` | Open settings |
+| `Cmd-/` | Show help |
+| `Cmd-F` | Search the focused terminal's screen and scrollback |
+| `Cmd-C` / `Cmd-V` | Copy the terminal selection / paste into the terminal |
+| `Cmd-Q` | Quit the GUI; core terminals keep running |
+
+Closing a pane or tab ends its terminals. To select the combined mod layout explicitly, run `herdr-app do layout.switch --name catppuccin-nvim-gitview`. The next two sections cover its editor and Git-review bindings.
+
+### Herdr GUI: Neovim (`herdr-nvim`)
+
+Use the `catppuccin-nvim-gitview` layout, or `catppuccin-nvim` for Neovim without Gitview. These are desktop GUI bindings, not Herdr TUI bindings. The `Cmd` shortcuts below are for macOS.
+
+Neovim's leader is `<Space>`; `<Space>ac` means press Space, then `a`, then `c`.
+
+| Binding | Where | Action |
+| --- | --- | --- |
+| `Cmd-E` / Files button | GUI | Toggle the Files tree and the tab's persistent Neovim |
+| `Cmd-Shift-E` | GUI | Focus the Files tree on Neovim's current file |
+| `Cmd-O` | GUI | Pick a recently agent-touched file; type to fuzzy-search the repository |
+| `<Space>ac` | Neovim, normal or visual mode | Comment on the current line or selection |
+| `<Space>al` | Neovim | List comments; Enter edits one, `d` deletes it |
+| `<Space>as` | Neovim | Paste comments into the agent's input **without submitting** |
+| `<Space>aS` | Neovim | Send comments and **submit immediately** |
+| `<Space>ai` | Neovim, normal or visual mode | Insert a file/line reference into the agent's input without submitting |
+| `?` | Files tree | Show tree navigation and file-operation keys |
+
+`<Space>e` remains the Oil explorer in this configuration; use `Cmd-Shift-E` for Herdr's tree. Hiding Neovim keeps its buffers and cursor; closing its Herdr tab stops it and discards unsaved buffers. Comments are in memory and cleared after a successful send by default.
+
+See [Neovim restore and configuration](share/CODING-AGENTS.md#herdr-neovim-gui-restore) for setup and recovery.
+
+### Herdr GUI: Git review (`herdr-gitview`)
+
+Use the `catppuccin-nvim-gitview` layout. Click Changes or use the panel shortcut:
+
+| macOS | Linux | Action |
+| --- | --- | --- |
+| `Cmd-Shift-G` | `Ctrl-Alt-Shift-G` | Show/focus or hide the Changes panel |
+| `Cmd-G` | `Ctrl-Alt-G` | Open or focus the Gitview tab; press again inside it to close it |
+
+**Commit uses staged changes; if nothing is staged, it stages and commits all changes.** Discard asks for confirmation. The following keys act only while the indicated Gitview view has focus, not while typing in Neovim or a text field.
+
+| Binding | Where | Action |
+| --- | --- | --- |
+| `j` / `k`, `↑` / `↓` | File list or diff | Move between files in the list, or lines in the diff |
+| `Enter` | File list or diff | Edit a file in Neovim (at the cursor line from the diff); toggle a folder or expand an unchanged-lines fold |
+| `s` / `u` / `x` | File list or diff | Stage / unstage / discard the selected item or shown file |
+| `c`, then message and `Enter` | File list | Write a commit message and commit; Shift-Enter adds a newline |
+| `t` | File list | Toggle flat list / tree |
+| `w` | File list | Toggle uncommitted changes / comparison against the base branch |
+| `l` | File list | Open history |
+| `n` | File list | Open review notes |
+| `J` / `K` | Diff | Next / previous file |
+| `m` | Diff | Toggle diff / preview for Markdown, images, SVG, or HTML |
+| `v` or mouse drag, then `a` | Staged/unstaged diff | Select lines and write a review note; Enter saves it, Esc cancels |
+| `p` | File list or diff | Choose an agent for the notes; Enter pastes without submitting, Shift-Enter submits |
+| `?` | File list or diff | Show all keys for that view |
+
+For a daily review: open Changes, select a file, inspect its diff, stage it with `s`, then press `c` in the list to write the commit message. Use Enter on a file to edit it in Neovim.
+
+See [Gitview restore and configuration](share/CODING-AGENTS.md#herdr-gitview-gui-restore) for setup, local traces, and recovery.
 
 ### Markdown preview in Neovim
 
