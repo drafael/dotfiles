@@ -81,7 +81,7 @@ main() {
   fi
   printf 'Herdr nvim setup backup: %s\n' "$BACKUP_DIR"
   if [ "$herdr_nvim_previous" != catppuccin-nvim ]; then
-    herdr-app do layout.switch --name catppuccin-nvim
+    herdr-app 'do' layout.switch --name catppuccin-nvim
   fi
 
   # Isolate download_installer's fail/exit so selection can be restored after
@@ -96,7 +96,7 @@ main() {
     info "Restored herdr-nvim $HERDR_NVIM_VERSION in catppuccin-nvim (Files / Cmd-E, Cmd-O, Cmd-Shift-E)"
   else
     if [ "$herdr_nvim_previous" != catppuccin-nvim ]; then
-      herdr-app do layout.switch --name "$herdr_nvim_previous" || warn 'could not restore the previous GUI layout selection'
+      herdr-app 'do' layout.switch --name "$herdr_nvim_previous" || warn 'could not restore the previous GUI layout selection'
     fi
     fail "herdr-nvim setup failed; inspect partial installer changes and the backup in $BACKUP_DIR before retrying"
   fi
