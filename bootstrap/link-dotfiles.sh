@@ -136,7 +136,7 @@ main() {
 
   info 'Linking portable configuration'
   link_herdr_config
-  link_herdr_app_config
+  link_herdr_app_config all
   link_portable_config
   link_terminal_config
   link_root_dotfiles
