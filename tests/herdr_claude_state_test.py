@@ -192,7 +192,10 @@ class ClaudeStateTest(unittest.TestCase):
                 target = path.with_suffix(".original")
                 path.rename(target)
                 path.symlink_to(target)
-                self.assert_state("conflict")
+                inspected = self.assert_state("conflict")
+                self.assertIn(str(path), inspected["reason"])
+                self.assertIn("symlink", inspected["reason"])
+                self.assertEqual(path.readlink(), target)
                 path.unlink()
                 target.rename(path)
 

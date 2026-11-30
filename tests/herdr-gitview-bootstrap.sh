@@ -37,6 +37,7 @@ case $1 in
     jq -n --arg name "$4" '{layout:$name}' >"$STATE/layout.json"
     ;;
   check)
+    printf '%s\n' 'WARN fixture: a reload stranded script tasks' >&2
     [ -f "$2/main.js" ]
     [ "${CHECK_FAIL:-}" != "${2##*/}" ]
     ;;
@@ -160,6 +161,46 @@ for platform in macos ubuntu fedora arch omarchy; do
   [ "$(grep -Fxc launch "$CALLS")" = 0 ]
 done
 
+# Direct mod setup fills missing GUI links without replacing personal settings
+# or touching shell/TUI configuration.
+fixture auto-links
+mkdir -p "$work/.config/herdr-app/layouts" "$work/.config/herdr-app/mods/catppuccin-tabs"
+cp "$repository/.config/herdr-app/layouts/catppuccin-nvim-gitview.json" "$work/.config/herdr-app/layouts/"
+printf '{"source":true}\n' >"$work/.config/herdr-app/settings.json"
+printf '// portable tab mod\n' >"$work/.config/herdr-app/mods/catppuccin-tabs/main.js"
+printf '{"personal":true}\n' >"$HERDR_APP_HOME/settings.json"
+printf 'keep my shell\n' >"$HOME/.zshrc"
+rm "$HERDR_APP_HOME/layouts/catppuccin-nvim-gitview.json"
+run_expect 0
+[ -L "$HERDR_APP_HOME/layouts/catppuccin-nvim-gitview.json" ]
+[ -L "$HERDR_APP_HOME/mods/catppuccin-tabs" ]
+grep -Fxq '{"personal":true}' "$HERDR_APP_HOME/settings.json"
+grep -Fxq 'keep my shell' "$HOME/.zshrc"
+[ ! -e "$HOME/.config/herdr" ]
+rm -rf "$work/.config"
+
+fixture log-creation-failure
+cat >"$TEST_BIN/mktemp" <<'EOF'
+#!/bin/sh
+printf 'fixture log creation failure\n' >&2
+exit 1
+EOF
+chmod +x "$TEST_BIN/mktemp"
+run_expect 1
+rm "$TEST_BIN/mktemp"
+grep -Fq 'fixture log creation failure' "$work/error"
+[ "$(jq -r .layout "$STATE/layout.json")" = catppuccin-nvim ]
+[ ! -s "$DOWNLOADS" ]
+
+fixture private-log
+run_expect 0
+if grep -Fq 'WARN fixture: a reload stranded script tasks' "$work/error"; then exit 1; fi
+setup_log=$(find "$HERDR_APP_HOME" -name 'bootstrap-herdr-gitview.*' -type f -print)
+[ -n "$setup_log" ]
+[ -n "$(find "$setup_log" -perm 0600 -print)" ]
+grep -Fq 'WARN fixture: a reload stranded script tasks' "$setup_log"
+grep -Fq "$setup_log" "$work/output"
+
 fixture custom
 XDG_CONFIG_HOME="$HOME/other-config"; export XDG_CONFIG_HOME
 mv "$HERDR_APP_HOME" "$HOME/Herdr's custom GUI home"
@@ -250,6 +291,7 @@ done
 for mod in gitview gitview-agents gitview-ask gitview-diff gitview-keys gitview-mark gitview-sidebar gitview-tab gitview-tracing; do
   fixture "check-$mod"
   CHECK_FAIL=$mod run_expect 1
+  grep -Fq 'WARN fixture: a reload stranded script tasks' "$work/error"
   [ "$(jq -r .layout "$STATE/layout.json")" = catppuccin-nvim ]
 done
 fixture help

@@ -57,6 +57,37 @@ require_command() {
   command -v "$1" >/dev/null 2>&1 || fail "required command not found: $1"
 }
 
+link_herdr_app_config() {
+  herdr_app_dir=${HERDR_APP_HOME:-$XDG_CONFIG_HOME/herdr-app}
+  # Keep shipped mods, layout click state, and runtime files in real directories.
+  for herdr_app_subdir in '' layouts themes mods; do
+    herdr_app_path="$herdr_app_dir${herdr_app_subdir:+/$herdr_app_subdir}"
+    if [ -L "$herdr_app_path" ] || { [ -e "$herdr_app_path" ] && [ ! -d "$herdr_app_path" ]; }; then
+      fail "Herdr GUI configuration directory must be a real directory; migrate manually: $herdr_app_path"
+    fi
+    mkdir -p "$herdr_app_path"
+  done
+  # Explicit portable assets only: ignored workstation files may also exist
+  # in the checkout, so never discover managed entries with a wildcard.
+  for herdr_app_entry in \
+    settings.json \
+    themes/catppuccin-latte.json themes/catppuccin-frappe.json \
+    themes/catppuccin-macchiato.json themes/catppuccin-mocha.json \
+    mods/catppuccin-changes mods/catppuccin-chrome mods/catppuccin-files \
+    mods/catppuccin-status mods/catppuccin-tabs \
+    layouts/catppuccin.json layouts/catppuccin-nvim.json \
+    layouts/catppuccin-nvim-gitview.json layouts/catppuccin.svg; do
+    herdr_app_source="$DOTFILES_DIR/.config/herdr-app/$herdr_app_entry"
+    [ -e "$herdr_app_source" ] || continue
+    # Standalone restorers fill gaps, never replace personal preferences.
+    if [ "${1:-}" = missing ] &&
+      { [ -e "$herdr_app_dir/$herdr_app_entry" ] || [ -L "$herdr_app_dir/$herdr_app_entry" ]; }; then
+      continue
+    fi
+    link_path_resolved "$herdr_app_source" "$herdr_app_dir/$herdr_app_entry"
+  done
+}
+
 # Reuse or start the installed GUI for both mod restorers. Callers provide
 # HERDR_APP_HOME and check their prerequisites first. A false result means
 # setup can be deferred; a successful call leaves its JSON in HERDR_APP_STATUS.

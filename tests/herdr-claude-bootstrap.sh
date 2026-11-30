@@ -3,6 +3,7 @@ set -eu
 
 repository=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/herdr-claude-bootstrap-test.XXXXXX")
+work=$(CDPATH= cd -- "$work" && pwd)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 mkdir -p "$work/bin"
 cp "$repository/bootstrap/lib.sh" "$repository/bootstrap/packages.sh" "$repository/bootstrap/herdr-claude-state.py" "$work/"
@@ -223,6 +224,12 @@ for link in settings hooks home script; do
   [ -f "$OPENCODE_READY" ]
   [ -f "$COPILOT_READY" ]
   grep -Fq 'Herdr integration setup failed for: claude' "$work/error"
+  grep -Fq 'share/HERDR.md#claude-code' "$work/error"
+  if [ "$link" = settings ]; then
+    grep -Fq "$claude_home/settings.json" "$work/error"
+    [ -L "$claude_home/settings.json" ]
+    grep -Fxq '{}' "$HOME/versioned.json"
+  fi
   [ ! -s "$HERDR_CALLS" ]
   [ ! -d "$HOME/.dotfiles-backups" ]
 done

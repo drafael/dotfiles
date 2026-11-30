@@ -34,8 +34,10 @@ def inspect(home: Path) -> dict[str, str]:
     script = home / "hooks/herdr-agent-state.sh"
     settings_path = home / "settings.json"
     for file in (script, settings_path):
-        if file.is_symlink() or (file.exists() and not file.is_file()):
-            return result("conflict", f"{file.name} must be a regular file, not a link or directory")
+        if file.is_symlink():
+            return result("conflict", f"{file} is a symlink; refusing to modify its target")
+        if file.exists() and not file.is_file():
+            return result("conflict", f"{file} must be a regular file, not a directory")
 
     try:
         settings = json.loads(settings_path.read_text(encoding="utf-8"), parse_constant=reject_json_constant) if settings_path.exists() else {}

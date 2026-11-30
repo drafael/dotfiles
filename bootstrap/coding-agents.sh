@@ -440,7 +440,7 @@ install_herdr_claude_integration() {
   case $herdr_claude_status in
     complete) return ;;
     missing|partial) ;;
-    conflict) fail "Herdr Claude integration conflict: $(printf '%s\n' "$herdr_claude_inspection" | jq -r .reason)" ;;
+    conflict) fail "Herdr Claude integration conflict: $(printf '%s\n' "$herdr_claude_inspection" | jq -r .reason). Recovery: $DOTFILES_DIR/share/HERDR.md#claude-code" ;;
     *) fail 'unexpected Herdr Claude inspection result' ;;
   esac
 
