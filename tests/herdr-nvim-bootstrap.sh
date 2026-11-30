@@ -150,6 +150,7 @@ fixture auto-links
 mkdir -p "$work/.config/herdr-app/layouts" "$work/.config/herdr-app/mods/catppuccin-tabs"
 cp "$repository/.config/herdr-app/layouts/catppuccin-nvim.json" "$work/.config/herdr-app/layouts/"
 printf '{"source":true}\n' >"$work/.config/herdr-app/settings.json"
+cp "$work/.config/herdr-app/settings.json" "$work/.config/herdr-app/settings.macos.json"
 printf '// portable tab mod\n' >"$work/.config/herdr-app/mods/catppuccin-tabs/main.js"
 printf '{"personal":true}\n' >"$HERDR_APP_HOME/settings.json"
 printf 'keep my shell\n' >"$HOME/.zshrc"

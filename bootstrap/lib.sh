@@ -78,6 +78,9 @@ link_herdr_app_config() {
     layouts/catppuccin.json layouts/catppuccin-nvim.json \
     layouts/catppuccin-nvim-gitview.json layouts/catppuccin.svg; do
     herdr_app_source="$DOTFILES_DIR/.config/herdr-app/$herdr_app_entry"
+    if [ "$herdr_app_entry" = settings.json ] && [ "$PLATFORM" = macos ]; then
+      herdr_app_source="$DOTFILES_DIR/.config/herdr-app/settings.macos.json"
+    fi
     [ -e "$herdr_app_source" ] || continue
     # Standalone restorers fill gaps, never replace personal preferences.
     if [ "${1:-}" = missing ] &&

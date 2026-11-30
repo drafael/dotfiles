@@ -11,7 +11,8 @@ cp "$repository/.config/herdr/config.toml" "$repository/.config/herdr/.gitignore
 printf 'ordinary configuration\n' >"$work/repository/.config/ordinary/config"
 app_source="$work/repository/.config/herdr-app"
 mkdir -p "$app_source/layouts" "$app_source/themes" "$app_source/mods/catppuccin-tabs"
-cp "$repository/.config/herdr-app/settings.json" "$repository/.config/herdr-app/.gitignore" "$app_source/"
+cp "$repository/.config/herdr-app/settings.json" "$repository/.config/herdr-app/settings.macos.json" \
+  "$repository/.config/herdr-app/.gitignore" "$app_source/"
 cp "$repository/.config/herdr-app/layouts/catppuccin.json" "$repository/.config/herdr-app/layouts/catppuccin-nvim.json" \
   "$repository/.config/herdr-app/layouts/catppuccin-nvim-gitview.json" "$app_source/layouts/"
 cp "$repository/.config/herdr-app/themes/catppuccin-frappe.json" "$app_source/themes/"
@@ -61,8 +62,22 @@ assert_link() {
   done
   for relative in settings.json layouts/catppuccin.json layouts/catppuccin-nvim.json layouts/catppuccin-nvim-gitview.json themes/catppuccin-frappe.json mods/catppuccin-tabs; do
     [ -L "$app_home/$relative" ]
-    [ "$(readlink "$app_home/$relative")" = "$app_source/$relative" ]
+    expected_source="$app_source/$relative"
+    if [ "$relative" = settings.json ] && [ "$TEST_PLATFORM" = macos ]; then
+      expected_source="$app_source/settings.macos.json"
+    fi
+    [ "$(readlink "$app_home/$relative")" = "$expected_source" ]
   done
+  [ ! -e "$app_home/settings.macos.json" ]
+  python3 - "$app_home/settings.json" "$TEST_PLATFORM" <<'PY'
+import json, sys
+from pathlib import Path
+settings = json.loads(Path(sys.argv[1]).read_text())
+if sys.argv[2] == 'macos':
+    assert settings['font'] == settings['ui_font'] == 'Monaco'
+else:
+    assert 'font' not in settings and 'ui_font' not in settings
+PY
 }
 
 for platform in macos ubuntu fedora arch omarchy; do
@@ -77,6 +92,25 @@ for platform in macos ubuntu fedora arch omarchy; do
   assert_link
   [ ! -d "$HOME/.dotfiles-backups" ]
 done
+
+# An existing default link migrates on macOS, is backed up, and remains
+# idempotent; relinking on Linux restores the default source.
+fixture gui-font-migration
+TEST_PLATFORM=ubuntu
+run_bootstrap
+assert_link
+TEST_PLATFORM=macos
+run_bootstrap
+assert_link
+backup=$(find "$HOME/.dotfiles-backups" -name settings.json -print)
+[ -L "$backup" ]
+[ "$(readlink "$backup")" = "$app_source/settings.json" ]
+run_bootstrap
+[ "$(find "$HOME/.dotfiles-backups" -name settings.json | wc -l | tr -d ' ')" = 1 ]
+TEST_PLATFORM=ubuntu
+run_bootstrap
+assert_link
+TEST_PLATFORM=omarchy
 
 fixture existing-runtime
 mkdir -p "$herdr_home/session-snapshots"
@@ -253,7 +287,7 @@ done
 for path in view.json shared.json machines.json windows.json installed.json bootstrap-launch.log herdr-app.sock AGENTS.md layouts/.state/catppuccin.json layouts/workstation.json themes/catppuccin-local.json mods/catppuccin-local/main.js mods/catppuccin-tabs/gpui-kit.d.ts mods/catppuccin-tabs/jsconfig.json mods/gitview/bin/herdr-gitview mods/gitview/config.json mods/gitview-diff/.cache/image.png; do
   git -C "$work/repository" check-ignore --no-index -q ".config/herdr-app/$path"
 done
-for path in settings.json layouts/catppuccin.json layouts/catppuccin-nvim.json layouts/catppuccin-nvim-gitview.json themes/catppuccin-frappe.json mods/catppuccin-tabs/main.js; do
+for path in settings.json settings.macos.json layouts/catppuccin.json layouts/catppuccin-nvim.json layouts/catppuccin-nvim-gitview.json themes/catppuccin-frappe.json mods/catppuccin-tabs/main.js; do
   if git -C "$work/repository" check-ignore --no-index -q ".config/herdr-app/$path"; then
     printf 'portable GUI source unexpectedly ignored: %s\n' "$path" >&2
     exit 1
@@ -273,6 +307,8 @@ assert set(settings) == {
 }
 assert settings['sounds'] == {'enabled': True}
 assert settings['theme'] == 'catppuccin-frappe'
+macos_settings = json.loads((root / 'settings.macos.json').read_text())
+assert macos_settings == {**settings, 'font': 'Monaco', 'ui_font': 'Monaco'}
 layout = json.loads((root / 'layouts/catppuccin.json').read_text())
 assert layout['theme']['dark'] == 'catppuccin-frappe'
 nodes = [layout]
