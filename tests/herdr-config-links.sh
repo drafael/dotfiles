@@ -74,7 +74,8 @@ import json, sys
 from pathlib import Path
 settings = json.loads(Path(sys.argv[1]).read_text())
 if sys.argv[2] == 'macos':
-    assert settings['font'] == settings['ui_font'] == 'Monaco'
+    assert settings['font'] == 'Monaco'
+    assert settings['ui_font'] == 'Helvetica Neue'
 else:
     assert 'font' not in settings and 'ui_font' not in settings
 PY
@@ -308,7 +309,7 @@ assert set(settings) == {
 assert settings['sounds'] == {'enabled': True}
 assert settings['theme'] == 'catppuccin-frappe'
 macos_settings = json.loads((root / 'settings.macos.json').read_text())
-assert macos_settings == {**settings, 'font': 'Monaco', 'ui_font': 'Monaco'}
+assert macos_settings == {**settings, 'font': 'Monaco', 'ui_font': 'Helvetica Neue'}
 layout = json.loads((root / 'layouts/catppuccin.json').read_text())
 assert layout['theme']['dark'] == 'catppuccin-frappe'
 nodes = [layout]
