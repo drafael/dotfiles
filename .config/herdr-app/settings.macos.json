@@ -1,7 +1,7 @@
 {
   "zoom": 1,
   "font": "Monaco",
-  "ui_font": "Monaco",
+  "ui_font": "Helvetica Neue",
   "sounds": {
     "enabled": true
   },
