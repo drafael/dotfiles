@@ -30,6 +30,7 @@ for path_entry in \
   "/snap/bin" \
   "$HOME/.local/share/pi-node/current/bin" \
   "$HOME/.opencode/bin" \
+  "$HOME/.hutch/bin" \
   "$HOME/.local/bin" \
   "$DOTFILES_DIR/bin" \
   "$HOME/.local/share/mise/shims"
