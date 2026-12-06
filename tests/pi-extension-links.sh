@@ -20,7 +20,7 @@ main
 EOF
 sed '$d' "$repository/bootstrap/verify.sh" >"$work/verify.sh"
 printf '\nprint_harness_status\n' >>"$work/verify.sh"
-for utility in awk basename cat chmod cmp cp date dirname find git grep ln mkdir mktemp mv readlink rm sed sh sort tr wc; do
+for utility in awk basename cat chmod cmp cp date dirname find git grep ln mkdir mktemp mv readlink rm rmdir sed sh sort tr wc; do
   ln -s "$(command -v "$utility")" "$work/bin/$utility"
 done
 cat >"$work/bin/herdr" <<'EOF'
@@ -101,6 +101,41 @@ grep -Fq 'keep local extension' "$destination/local.ts"
 sh "$work/verify.sh" >"$work/verify.out" 2>"$work/verify.err"
 [ ! -s "$work/verify.err" ]
 grep -Fq "$destination/auto-java-coder.ts" "$work/verify.out"
+
+# Prompts are optional: empty directories can be linked, absent ones skipped.
+for prompts_state in populated empty absent absent-local; do
+  fixture "prompts-$prompts_state"
+  prompts_source="$harness/.pi/agent/prompts"
+  prompts_destination="$HOME/.pi/agent/prompts"
+  case $prompts_state in
+    populated) printf 'shared prompt\n' >"$prompts_source/example.md" ;;
+    absent|absent-local) rmdir "$prompts_source" ;;
+  esac
+  if [ "$prompts_state" = absent-local ]; then
+    mkdir -p "$prompts_destination"
+    printf 'local prompt\n' >"$prompts_destination/local.md"
+  fi
+  git -C "$harness" add .
+  git -C "$harness" status --porcelain=v1 >"$work/source-before"
+
+  run_bootstrap
+  run_bootstrap
+
+  [ -f "$destination/herdr-agent-state.ts" ]
+  case $prompts_state in
+    populated|empty)
+      [ -L "$prompts_destination" ]
+      [ "$(readlink "$prompts_destination")" = "$prompts_source" ]
+      [ -d "$prompts_destination" ]
+      ;;
+    absent) [ ! -e "$prompts_destination" ]; [ ! -L "$prompts_destination" ] ;;
+    absent-local)
+      [ ! -L "$prompts_destination" ]
+      grep -Fxq 'local prompt' "$prompts_destination/local.md"
+      ;;
+  esac
+  [ ! -d "$HOME/.dotfiles-backups" ]
+done
 
 fixture copies
 mkdir -p "$destination"

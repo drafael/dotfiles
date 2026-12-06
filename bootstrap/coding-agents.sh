@@ -79,7 +79,7 @@ ensure_harness_checkout() {
   fi
 
   [ -d "$HARNESS_DIR/skills" ] || fail "coding harness skills directory not found: $HARNESS_DIR/skills"
-  for harness_directory in themes prompts extensions; do
+  for harness_directory in themes extensions; do
     [ -d "$HARNESS_DIR/.pi/agent/$harness_directory" ] ||
       fail "coding harness directory not found: $HARNESS_DIR/.pi/agent/$harness_directory"
   done
@@ -165,7 +165,11 @@ link_harness_configuration() {
   link_path_resolved "$HARNESS_DIR/skills" "$HOME/.agents/skills"
   link_path_resolved "$HARNESS_DIR/skills" "$HOME/.claude/skills"
   link_path_resolved "$HARNESS_DIR/.pi/agent/themes" "$HOME/.pi/agent/themes"
-  link_path_resolved "$HARNESS_DIR/.pi/agent/prompts" "$HOME/.pi/agent/prompts"
+  if [ -d "$HARNESS_DIR/.pi/agent/prompts" ]; then
+    link_path_resolved "$HARNESS_DIR/.pi/agent/prompts" "$HOME/.pi/agent/prompts"
+  else
+    warn "harness prompts directory not found; skipping shared Pi prompts: $HARNESS_DIR/.pi/agent/prompts"
+  fi
   if [ -f "$HARNESS_DIR/.pi/agent/stt.json" ]; then
     link_path_resolved "$HARNESS_DIR/.pi/agent/stt.json" "$HOME/.pi/agent/stt.json"
   else
