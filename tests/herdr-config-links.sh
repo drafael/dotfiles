@@ -309,7 +309,9 @@ assert set(settings) == {
 assert settings['sounds'] == {'enabled': True}
 assert settings['theme'] == 'catppuccin-frappe'
 macos_settings = json.loads((root / 'settings.macos.json').read_text())
-assert macos_settings == {**settings, 'font': 'Monaco', 'ui_font': 'Helvetica Neue'}
+assert macos_settings == {
+    **settings, 'font': 'Monaco', 'ui_font': 'Helvetica Neue', 'font_weight': 100,
+}
 layout = json.loads((root / 'layouts/catppuccin.json').read_text())
 assert layout['theme']['dark'] == 'catppuccin-frappe'
 nodes = [layout]
