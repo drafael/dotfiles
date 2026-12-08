@@ -78,7 +78,10 @@ ensure_harness_checkout() {
     clone_harness
   fi
 
-  [ -d "$HARNESS_DIR/skills" ] || fail "coding harness skills directory not found: $HARNESS_DIR/skills"
+  for skills_directory in skills .claude/skills .codex/skills; do
+    [ -d "$HARNESS_DIR/$skills_directory" ] ||
+      fail "coding harness skills directory not found: $HARNESS_DIR/$skills_directory; update the checkout and rerun"
+  done
   for harness_directory in themes extensions; do
     [ -d "$HARNESS_DIR/.pi/agent/$harness_directory" ] ||
       fail "coding harness directory not found: $HARNESS_DIR/.pi/agent/$harness_directory"
@@ -163,7 +166,8 @@ link_harness_configuration() {
   info 'Linking coding harness configuration'
   link_harness_extensions
   link_path_resolved "$HARNESS_DIR/skills" "$HOME/.agents/skills"
-  link_path_resolved "$HARNESS_DIR/skills" "$HOME/.claude/skills"
+  link_path_resolved "$HARNESS_DIR/.claude/skills" "$HOME/.claude/skills"
+  link_path_resolved "$HARNESS_DIR/.codex/skills" "$HOME/.codex/skills"
   link_path_resolved "$HARNESS_DIR/.pi/agent/themes" "$HOME/.pi/agent/themes"
   if [ -d "$HARNESS_DIR/.pi/agent/prompts" ]; then
     link_path_resolved "$HARNESS_DIR/.pi/agent/prompts" "$HOME/.pi/agent/prompts"

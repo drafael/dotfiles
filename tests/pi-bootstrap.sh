@@ -132,7 +132,11 @@ for test_platform in macos ubuntu fedora arch omarchy; do
     HOME="$work/links-$test_platform"
     export HOME
     harness="$HOME/code/harness"
-    mkdir -p "$harness/skills" "$harness/.pi/agent/themes" "$harness/.pi/agent/prompts" "$harness/.pi/agent/extensions" "$HOME/.pi/agent"
+    mkdir -p "$harness/skills/shared" "$harness/.claude/skills" "$harness/.codex/skills" \
+      "$harness/.pi/agent/themes" "$harness/.pi/agent/prompts" "$harness/.pi/agent/extensions" "$HOME/.pi/agent"
+    printf 'shared skill\n' >"$harness/skills/shared/SKILL.md"
+    ln -s ../../skills/shared "$harness/.claude/skills/shared"
+    ln -s ../../skills/shared "$harness/.codex/skills/shared"
     : >"$harness/AGENTS.md"
     : >"$harness/CLAUDE.md"
     git init -q "$harness"
@@ -141,6 +145,11 @@ for test_platform in macos ubuntu fedora arch omarchy; do
     cp "$HOME/.pi/agent/stt.json" "$work/stt-original.json"
 
     TEST_PLATFORM="$test_platform" sh "$work/harness-links.sh" >"$work/links.out"
+    [ "$(readlink "$HOME/.agents/skills")" = "$harness/skills" ]
+    for agent in claude codex; do
+      [ "$(readlink "$HOME/.$agent/skills")" = "$harness/.$agent/skills" ]
+      grep -Fxq 'shared skill' "$HOME/.$agent/skills/shared/SKILL.md"
+    done
     [ -L "$HOME/.pi/agent/stt.json" ]
     [ "$(readlink "$HOME/.pi/agent/stt.json")" = "$harness/.pi/agent/stt.json" ]
     cmp "$HOME/.pi/agent/stt.json" "$harness/.pi/agent/stt.json"
@@ -153,6 +162,33 @@ for test_platform in macos ubuntu fedora arch omarchy; do
     TEST_PLATFORM="$test_platform" sh "$work/harness-links.sh" >"$work/links.out"
     [ "$(readlink "$HOME/.pi/agent/stt.json")" = ../../code/harness/.pi/agent/stt.json ]
     [ "$(find "$HOME/.dotfiles-backups" -type f -name stt.json | wc -l | tr -d ' ')" = 1 ]
+
+    # Migrate the old shared Claude link and back up local Codex skills intact.
+    rm "$HOME/.claude/skills" "$HOME/.codex/skills"
+    ln -s ../code/harness/skills "$HOME/.claude/skills"
+    mkdir -p "$HOME/.codex/skills/.system"
+    printf 'local Codex skill\n' >"$HOME/.codex/skills/.system/local.md"
+    TEST_PLATFORM="$test_platform" sh "$work/harness-links.sh" >"$work/links.out"
+    for agent in claude codex; do
+      [ "$(readlink "$HOME/.$agent/skills")" = "$harness/.$agent/skills" ]
+    done
+    backup=$(find "$HOME/.dotfiles-backups" -path '*/.claude/skills' -type l -print)
+    [ "$(readlink "$backup")" = ../code/harness/skills ]
+    backup=$(find "$HOME/.dotfiles-backups" -path '*/.codex/skills/.system/local.md' -type f -print)
+    grep -Fxq 'local Codex skill' "$backup"
+    grep -Fxq 'shared skill' "$harness/skills/shared/SKILL.md"
+    [ ! -e "$harness/.codex/skills/.system" ]
+
+    # Preserve equivalent relative links, as used on the source workstation.
+    for agent in claude codex; do
+      rm "$HOME/.$agent/skills"
+      ln -s "../code/harness/.$agent/skills" "$HOME/.$agent/skills"
+    done
+    TEST_PLATFORM="$test_platform" sh "$work/harness-links.sh" >"$work/links.out"
+    for agent in claude codex; do
+      [ "$(readlink "$HOME/.$agent/skills")" = "../code/harness/.$agent/skills" ]
+      [ "$(find "$HOME/.dotfiles-backups" -path "*/.$agent/skills" | wc -l | tr -d ' ')" = 1 ]
+    done
 
     # Older harness checkouts must not replace a working local STT config.
     rm "$harness/.pi/agent/stt.json" "$HOME/.pi/agent/stt.json"

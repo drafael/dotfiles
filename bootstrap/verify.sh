@@ -136,7 +136,8 @@ print_harness_status() {
   fi
 
   verify_harness_link "$HARNESS_DIR/skills" "$HOME/.agents/skills"
-  verify_harness_link "$HARNESS_DIR/skills" "$HOME/.claude/skills"
+  verify_harness_link "$HARNESS_DIR/.claude/skills" "$HOME/.claude/skills"
+  verify_harness_link "$HARNESS_DIR/.codex/skills" "$HOME/.codex/skills"
   verify_harness_link "$HARNESS_DIR/.pi/agent/themes" "$HOME/.pi/agent/themes"
   verify_harness_link "$HARNESS_DIR/.pi/agent/prompts" "$HOME/.pi/agent/prompts"
   pi_extensions="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/extensions"
