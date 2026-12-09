@@ -47,7 +47,7 @@ fixture() {
   harness="$HOME/code/harness"
   source_dir="$harness/.pi/agent/extensions"
   destination="$HOME/.pi/agent/extensions"
-  mkdir -p "$harness/skills" "$harness/.claude/skills" "$harness/.codex/skills" \
+  mkdir -p "$harness/skills" "$harness/.claude/skills" \
     "$harness/.pi/agent/themes" "$harness/.pi/agent/prompts" "$source_dir"
   : >"$harness/AGENTS.md"
   : >"$harness/CLAUDE.md"
@@ -102,17 +102,23 @@ grep -Fq 'keep local extension' "$destination/local.ts"
 sh "$work/verify.sh" >"$work/verify.out" 2>"$work/verify.err"
 [ ! -s "$work/verify.err" ]
 grep -Fq "$destination/auto-java-coder.ts" "$work/verify.out"
-for agent in claude codex; do
+for agent in agents claude; do
   grep -Fxq "harness link: $HOME/.$agent/skills" "$work/verify.out"
 done
+[ ! -e "$HOME/.codex/skills" ]
+[ ! -L "$HOME/.codex/skills" ]
 
 # An outdated checkout must fail before replacing any existing skill paths.
-for agent in claude codex; do
+for agent in agents claude; do
   fixture "missing-$agent-skills"
-  rmdir "$harness/.$agent/skills"
+  case $agent in
+    agents) skills_source="$harness/skills" ;;
+    claude) skills_source="$harness/.claude/skills" ;;
+  esac
+  rmdir "$skills_source"
   mkdir -p "$HOME/.$agent/skills"
   printf 'local skill\n' >"$HOME/.$agent/skills/local.md"
-  reject "coding harness skills directory not found: $harness/.$agent/skills"
+  reject "coding harness skills directory not found: $skills_source"
   grep -Fxq 'local skill' "$HOME/.$agent/skills/local.md"
   [ ! -L "$HOME/.$agent/skills" ]
   [ ! -e "$destination" ]

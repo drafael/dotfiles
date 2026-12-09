@@ -49,7 +49,9 @@ The bootstrap scripts also install [RevDiff](https://github.com/umputun/revdiff)
 
 The bootstrap scripts clone [drafael/coding-harness](https://github.com/drafael/coding-harness) to `~/code/harness`, preferring SSH and warning before falling back to HTTPS. Existing HTTPS or SSH checkouts are left at their current revision.
 
-The bootstrap scripts link `~/code/harness/skills` into `~/.agents/skills`, `~/code/harness/.claude/skills` into `~/.claude/skills`, and `~/code/harness/.codex/skills` into `~/.codex/skills`. The agent-specific directories contain versioned skill symlinks; bootstrap does not regenerate them. Older checkouts without these directories must be updated manually before rerunning bootstrap. Existing equivalent relative links are preserved; conflicting paths (including the old shared Claude skills link or a local Codex skills directory) are backed up under `~/.dotfiles-backups/` before replacement.
+The bootstrap scripts link `~/code/harness/skills` into `~/.agents/skills`, the shared user skill location supported by [Pi](https://docs.pi.dev/latest/skills), [Codex](https://learn.chatgpt.com/docs/build-skills), and [OpenCode](https://opencode.ai/docs/skills/). They do not create skill links under `~/.codex`, `~/.pi/agent`, or `~/.config/opencode`, and leave existing agent-specific skill paths untouched.
+
+Claude setup is unchanged: `~/code/harness/.claude/skills` links into `~/.claude/skills`. That source directory contains versioned skill symlinks; bootstrap does not regenerate them. Checkouts without the shared or Claude skills directory must be updated manually before rerunning bootstrap. Existing equivalent relative links are preserved; conflicting shared or Claude skill paths are backed up under `~/.dotfiles-backups/` before replacement.
 
 The bootstrap scripts also link the shared Pi themes, prompts, `stt.json`, and `AGENTS.md` under `~/.pi/agent`, create `~/.agents/AGENTS.md`, and link `CLAUDE.md` to `~/.claude/CLAUDE.md`, backing up conflicting paths before replacement.
 
