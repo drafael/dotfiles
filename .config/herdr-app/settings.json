@@ -10,5 +10,8 @@
   "minimum_contrast": 1,
   "appearance": "dark",
   "telemetry": false,
-  "theme": "catppuccin-frappe"
+  "theme": "catppuccin-frappe",
+  "worktrees": {
+    "directory": "~/code"
+  }
 }

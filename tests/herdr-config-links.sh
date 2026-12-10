@@ -69,10 +69,12 @@ assert_link() {
     [ "$(readlink "$app_home/$relative")" = "$expected_source" ]
   done
   [ ! -e "$app_home/settings.macos.json" ]
-  python3 - "$app_home/settings.json" "$TEST_PLATFORM" <<'PY'
-import json, sys
+  python3 - "$app_home/settings.json" "$TEST_PLATFORM" "$herdr_home/config.toml" <<'PY'
+import json, sys, tomllib
 from pathlib import Path
 settings = json.loads(Path(sys.argv[1]).read_text())
+tui_config = tomllib.loads(Path(sys.argv[3]).read_text())
+assert settings['worktrees'] == tui_config['worktrees'] == {'directory': '~/code'}
 if sys.argv[2] == 'macos':
     assert settings['font'] == 'Monaco'
     assert settings['ui_font'] == 'Helvetica Neue'
@@ -299,12 +301,12 @@ import json, sys
 from pathlib import Path
 root = Path(sys.argv[1]) / '.config/herdr-app'
 settings = json.loads((root / 'settings.json').read_text())
-# Only visual/input/privacy preferences: no paths, host lists, core binary,
-# worktree directories, or fonts dependent on the source workstation.
+# Portable preferences only: the home-relative worktree path is shared across
+# platforms; no host lists, core binary, or workstation-dependent fonts.
 assert set(settings) == {
     'zoom', 'sounds', 'font_ligatures', 'terminal_line_height',
     'terminal_cell_width', 'terminal_scroll_speed', 'minimum_contrast',
-    'appearance', 'telemetry', 'theme',
+    'appearance', 'telemetry', 'theme', 'worktrees',
 }
 assert settings['sounds'] == {'enabled': True}
 assert settings['theme'] == 'catppuccin-frappe'

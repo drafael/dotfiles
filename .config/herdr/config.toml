@@ -1,4 +1,7 @@
 onboarding = false
 
+[worktrees]
+directory = "~/code"
+
 [keys]
 prefix = ["ctrl+space", "ctrl+b"]

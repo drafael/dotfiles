@@ -13,5 +13,8 @@
   "appearance": "dark",
   "telemetry": false,
   "theme": "catppuccin-frappe",
-  "font_weight": 100
+  "font_weight": 100,
+  "worktrees": {
+    "directory": "~/code"
+  }
 }
