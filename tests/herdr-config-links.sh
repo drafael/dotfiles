@@ -74,7 +74,7 @@ import json, sys, tomllib
 from pathlib import Path
 settings = json.loads(Path(sys.argv[1]).read_text())
 tui_config = tomllib.loads(Path(sys.argv[3]).read_text())
-assert settings['worktrees'] == tui_config['worktrees'] == {'directory': '~/code'}
+assert settings['worktrees'] == tui_config['worktrees'] == {'directory': '~/code/worktrees'}
 if sys.argv[2] == 'macos':
     assert settings['font'] == 'Monaco'
     assert settings['ui_font'] == 'Helvetica Neue'

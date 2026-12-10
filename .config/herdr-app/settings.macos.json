@@ -15,6 +15,6 @@
   "theme": "catppuccin-frappe",
   "font_weight": 100,
   "worktrees": {
-    "directory": "~/code"
+    "directory": "~/code/worktrees"
   }
 }

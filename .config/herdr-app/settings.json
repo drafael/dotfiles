@@ -12,6 +12,6 @@
   "telemetry": false,
   "theme": "catppuccin-frappe",
   "worktrees": {
-    "directory": "~/code"
+    "directory": "~/code/worktrees"
   }
 }
