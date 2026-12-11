@@ -7,7 +7,7 @@ BOOTSTRAP_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 . "$BOOTSTRAP_DIR/lib.sh"
 
 # Restore the reviewed release used by the combined portable layout.
-HERDR_GITVIEW_VERSION=v0.6.0
+HERDR_GITVIEW_VERSION=v0.7.0
 
 usage() {
   printf '%s\n' \

@@ -50,7 +50,7 @@ set -eu
 printf '%s\n' "$*" >>"$DOWNLOADS"
 [ "${CURL_FAIL:-0}" = 0 ] || exit 22
 [ "$1" = -fsSL ]
-[ "$2" = https://raw.githubusercontent.com/ChmaraX/herdr-gitview/v0.6.0/install.sh ]
+[ "$2" = https://raw.githubusercontent.com/ChmaraX/herdr-gitview/v0.7.0/install.sh ]
 [ "$3" = -o ]
 cp "$INSTALLER_FIXTURE" "$4"
 EOF
@@ -62,7 +62,7 @@ cat >"$work/installer" <<'EOF'
 #!/bin/sh
 set -eu
 [ "$#" -eq 3 ]
-[ "$1" = --app ] && [ "$2" = --version ] && [ "$3" = v0.6.0 ]
+[ "$1" = --app ] && [ "$2" = --version ] && [ "$3" = v0.7.0 ]
 [ "$HERDR_APP_BIN" = "$TEST_BIN/herdr-app" ]
 [ "$(jq -r .layout "$STATE/layout.json")" = catppuccin-nvim-gitview ]
 find "$HOME/.dotfiles-backups" -name catppuccin-nvim-gitview.json -print | grep -q .

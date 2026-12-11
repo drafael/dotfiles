@@ -67,7 +67,7 @@ Installer output and mod-check diagnostics, including upstream scheduler/reload 
 
 ## Gitview GUI restore
 
-The default bootstrap runs `bootstrap/herdr-gitview.sh` after `herdr-nvim.sh`. It restores [herdr-gitview](https://github.com/ChmaraX/herdr-gitview) **v0.6.0** and selects the tracked `catppuccin-nvim-gitview` layout. The combined layout retains Neovim's Files panel and pane header, replacing only the Changes panel with Gitview. The original layouts remain available.
+The default bootstrap runs `bootstrap/herdr-gitview.sh` after `herdr-nvim.sh`. It restores [herdr-gitview](https://github.com/ChmaraX/herdr-gitview) **v0.7.0** and selects the tracked `catppuccin-nvim-gitview` layout. The combined layout retains Neovim's Files panel and pane header, replacing only the Changes panel with Gitview. The original layouts remain available. Each desktop tab keeps its own repository and review state. Close and reopen Changes if you want it to use the terminal's current directory.
 
 Gitview uses the same GUI startup, readiness wait, and headless deferral as Neovim. Detailed installer/check output goes to a private `<HERDR_APP_HOME>/bootstrap-herdr-gitview.*` log and is also printed on failure. If setup was deferred, open the GUI, then run:
 
@@ -80,7 +80,7 @@ Gitview requires the linked combined layout, completed Neovim setup, and `git`, 
 
 The tracked layout already contains Gitview's Changes entry, making the installer's atomic layout patch a no-op and preserving its dotfile symlink. Binaries, generated absolute paths in `mods/gitview/config.json`, cached images, review notes, traces, and platform-specific key bindings stay machine-local. No Rust toolchain is needed. Existing shortcuts are kept. With free keys, Cmd-Shift-G toggles Changes and Cmd-G opens Gitview in a tab; Linux uses Ctrl-Alt-Shift-G and Ctrl-Alt-G.
 
-Gitview runs programs and reads project files. Staging, unstaging, discarding, and committing modify the chosen repository; discard asks for confirmation. Commit uses staged changes, or stages and commits everything when nothing is staged. Notes can be pasted into an agent's input or submitted explicitly. Diagnostic traces are local under `<HERDR_APP_HOME>/data/gitview/trace`; the command palette can turn tracing off. The upstream GUI is tested on macOS; Linux bundles are available, but upstream marks the Linux GUI untested.
+Gitview runs programs and reads project files. Staging, unstaging, discarding, and committing modify the chosen repository; discard asks for confirmation. Commit uses staged changes, or stages and commits everything when nothing is staged. Notes can be pasted into an agent's input or submitted explicitly. Diagnostic traces are local under `<HERDR_APP_HOME>/data/gitview/trace`; the command palette can turn tracing off. Upstream provides desktop bundles and GUI tests for macOS and Linux.
 
 ## Keyboard reference
 
@@ -192,7 +192,7 @@ Use the `catppuccin-nvim-gitview` layout. Click Changes or use the panel shortcu
 | `n` | File list | Open review notes |
 | `J` / `K` | Diff | Next / previous file |
 | `m` | Diff | Toggle diff / preview for Markdown, images, SVG, or HTML |
-| `v` or mouse drag, then `a` | Staged/unstaged diff | Select lines and write a review note; Enter saves it, Esc cancels |
+| `v` or mouse drag, then `a` | Staged/unstaged, base comparison, or History commit diff | Select lines and write a review note; Enter saves it, Esc cancels |
 | `p` | File list or diff | Choose an agent for the notes; Enter pastes without submitting, Shift-Enter submits |
 | `?` | File list or diff | Show all keys for that view |
 
