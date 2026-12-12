@@ -46,7 +46,7 @@ The default bootstrap scripts install:
 - Yazi preview support through FFmpeg, 7-Zip, Poppler, `resvg`, and ImageMagick where platform packages are available
 - Node.js and Bun runtimes, plus TypeScript, TypeScript Language Server, and `tsx`
 - Ghostty on macOS and Arch, or Kitty on Ubuntu and Fedora
-- Fira Code, JetBrains Mono, Cascadia Code, Source Code Pro, Hack, FiraCode Nerd Font, and the regular and monospace symbols-only Nerd Fonts
+- Fira Code, JetBrains Mono, Cascadia Code, Source Code Pro, Hack, FiraCode Nerd Font, the regular and monospace symbols-only Nerd Fonts, and the full OpenMono bundle (OpenMono, OpenMono Kinky, and OpenMono Nerd)
 - [JDK 25 and the platform-appropriate Java build tools](share/JAVA.md)
 - 1Password desktop app and CLI (`op`); pass `--onepassword-cli-only` on headless Linux
 - Claude Code, Codex, OpenCode, and Pi outside Omarchy

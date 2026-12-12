@@ -40,6 +40,13 @@ ensure_bootstrap_packages() {
   esac
 }
 
+openmono_font_directory() {
+  case $PLATFORM in
+    macos) printf '%s\n' "$HOME/Library/Fonts/OpenMono" ;;
+    *) printf '%s\n' "${XDG_DATA_HOME:-$HOME/.local/share}/fonts/OpenMono" ;;
+  esac
+}
+
 info() {
   printf '\n==> %s\n' "$*"
 }

@@ -81,7 +81,7 @@ font_family_state() {
   verified_family=$1
   if ! command -v fc-list >/dev/null 2>&1; then
     printf 'unknown'
-  elif fc-list : family 2>/dev/null | grep -Fq "$verified_family"; then
+  elif fc-list -q "$verified_family" 2>/dev/null; then
     printf 'ok'
   else
     printf 'missing'
@@ -89,12 +89,15 @@ font_family_state() {
 }
 
 print_font_support() {
-  printf 'Font support: jetbrains-mono=%s cascadia-code=%s source-code-pro=%s hack=%s nerd-symbols-mono=%s\n' \
+  printf 'Font support: jetbrains-mono=%s cascadia-code=%s source-code-pro=%s hack=%s nerd-symbols-mono=%s openmono=%s openmono-kinky=%s openmono-nerd=%s\n' \
     "$(font_family_state 'JetBrains Mono')" \
     "$(font_family_state 'Cascadia Code')" \
     "$(font_family_state 'Source Code Pro')" \
     "$(font_family_state Hack)" \
-    "$(font_family_state 'Symbols Nerd Font Mono')"
+    "$(font_family_state 'Symbols Nerd Font Mono')" \
+    "$(font_family_state 'OpenMono')" \
+    "$(font_family_state 'OpenMono Kinky')" \
+    "$(font_family_state 'OpenMono Nerd')"
 }
 
 print_yazi_support() {

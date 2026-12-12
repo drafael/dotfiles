@@ -58,7 +58,7 @@ bootstrap_packages() {
       package_list='git git-lfs glab tmux fzf fd zoxide ripgrep starship wl-clipboard base-devel unzip btop htop lazygit tig mc yazi jq tree wget file ffmpeg 7zip poppler resvg imagemagick' ;;
     arch:system:java|omarchy:system:java) package_list='jdk25-openjdk maven gradle' ;;
     arch:system:fonts|omarchy:system:fonts)
-      package_list='adobe-source-code-pro-fonts fontconfig ttf-cascadia-code ttf-fira-code ttf-firacode-nerd ttf-hack ttf-jetbrains-mono ttf-nerd-fonts-symbols ttf-nerd-fonts-symbols-mono' ;;
+      package_list='adobe-source-code-pro-fonts ca-certificates curl fontconfig ttf-cascadia-code ttf-fira-code ttf-firacode-nerd ttf-hack ttf-jetbrains-mono ttf-nerd-fonts-symbols ttf-nerd-fonts-symbols-mono unzip' ;;
     arch:system:terminal) package_list='neovim ghostty' ;;
     omarchy:system:terminal) package_list='nvim' ;;
     arch:system:docker|omarchy:system:docker) package_list='docker docker-compose docker-buildx kubectl helm minikube' ;;

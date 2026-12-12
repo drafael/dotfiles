@@ -12,13 +12,18 @@ SOURCE_CODE_PRO_VERSION=2.042R-u_1.062R-i
 SOURCE_CODE_PRO_ARCHIVE="OTF-source-code-pro-$SOURCE_CODE_PRO_VERSION.zip"
 SOURCE_CODE_PRO_SHA256=754a2e3ebb945ae905d720ac5896b3b34acc9546dd6551ef9536869788629dae
 SOURCE_CODE_PRO_URL="https://github.com/adobe-fonts/source-code-pro/releases/download/2.042R-u/1.062R-i/1.026R-vf/$SOURCE_CODE_PRO_ARCHIVE"
+OPENMONO_VERSION=1.002
+OPENMONO_ARCHIVE="OpenMonoAll-$OPENMONO_VERSION.zip"
+OPENMONO_SHA256=7e2d83fd685043fc03f1d73791f0aa8ba3c481d11e31377014f9c8f27e8c3a0e
+OPENMONO_URL="https://github.com/anomalyco/openmono/releases/download/v$OPENMONO_VERSION/$OPENMONO_ARCHIVE"
 
 usage() {
   printf '%s\n' \
     'Usage: fonts.sh' \
     '' \
     'Install Fira Code, JetBrains Mono, Cascadia Code, Source Code Pro, Hack,' \
-    'FiraCode Nerd Font, and symbols-only Nerd Fonts.' \
+    'FiraCode Nerd Font, symbols-only Nerd Fonts, and the full OpenMono bundle' \
+    '(OpenMono, OpenMono Kinky, and OpenMono Nerd).' \
     'Font installation does not change the selected terminal or desktop font.'
 }
 
@@ -106,6 +111,46 @@ install_ubuntu_source_code_pro() {
   font_family_is_available 'Source Code Pro' || fail 'Source Code Pro was not installed'
 }
 
+openmono_bundle_is_complete() {
+  openmono_check_dir=$1
+  # Each family's minimum is the style count in the pinned all-family release.
+  for openmono_style_count in OpenMono:90 OpenMonoKinky:90 OpenMonoNerd:8; do
+    set -- "$openmono_check_dir/${openmono_style_count%:*}"-*.ttf
+    [ "$#" -ge "${openmono_style_count#*:}" ] || return 1
+    for openmono_font do
+      [ -f "$openmono_font" ] && [ -s "$openmono_font" ] || return 1
+    done
+  done
+}
+
+install_openmono_fonts() (
+  openmono_destination=$(openmono_font_directory)
+  if openmono_bundle_is_complete "$openmono_destination"; then
+    exit 0
+  fi
+
+  info "Installing OpenMono, OpenMono Kinky, and OpenMono Nerd $OPENMONO_VERSION"
+  openmono_temp=$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-openmono.XXXXXX")
+  trap 'rm -rf "$openmono_temp"' EXIT
+  trap 'exit 1' HUP INT TERM
+  curl -fsSL "$OPENMONO_URL" -o "$openmono_temp/$OPENMONO_ARCHIVE"
+  printf '%s  %s\n' "$OPENMONO_SHA256" "$OPENMONO_ARCHIVE" >"$openmono_temp/checksum"
+  if [ "$PLATFORM" = macos ]; then
+    (cd "$openmono_temp" && shasum -a 256 -c checksum)
+  else
+    (cd "$openmono_temp" && sha256sum -c checksum)
+  fi
+
+  unzip -qj "$openmono_temp/$OPENMONO_ARCHIVE" \
+    "OpenMono-$OPENMONO_VERSION/ttf/*.ttf" \
+    "OpenMonoKinky-$OPENMONO_VERSION/ttf/*.ttf" \
+    "OpenMonoNerd-$OPENMONO_VERSION/ttf/*.ttf" -d "$openmono_temp/fonts"
+  openmono_bundle_is_complete "$openmono_temp/fonts" || fail "incomplete font bundle in $OPENMONO_ARCHIVE"
+
+  mkdir -p "$openmono_destination"
+  install -m 0644 "$openmono_temp"/fonts/*.ttf "$openmono_destination/"
+)
+
 install_ubuntu_fonts() {
   ensure_ubuntu_packages software-properties-common
   sudo add-apt-repository -y universe
@@ -170,6 +215,9 @@ verify_requested_fonts() {
   for family_name in 'JetBrains Mono' 'Cascadia Code' 'Source Code Pro' Hack 'Symbols Nerd Font Mono'; do
     font_family_is_available "$family_name" || fail "$family_name was not installed"
   done
+  for family_name in 'OpenMono' 'OpenMono Kinky' 'OpenMono Nerd'; do
+    fc-list -q "$family_name" || fail "$family_name was not installed"
+  done
 }
 
 install_fonts() {
@@ -196,6 +244,7 @@ install_fonts() {
       install_packaged_nerd_font_fallback_config
       ;;
   esac
+  install_openmono_fonts
 }
 
 main() {

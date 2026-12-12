@@ -513,6 +513,9 @@ update_standalone_tools() {
       report SKIPPED "$manual_fonts" 'manual font release; configured pin/files left untouched'
     fi
   done
+  if [ -d "$(openmono_font_directory)" ]; then
+    report SKIPPED OpenMono 'manual font release; configured pin/files left untouched'
+  fi
 }
 
 main() {

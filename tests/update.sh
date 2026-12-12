@@ -473,6 +473,13 @@ run_expect 0
 grep -Fq '0 updated, 0 unchanged, 0 skipped, 0 failed' "$work/output"
 assert_absent '^pi ' "$CALLS"
 
+# A manually installed OpenMono bundle is reported without touching its files.
+mkdir -p "$HOME/Library/Fonts/OpenMono"
+printf 'font fixture\n' >"$HOME/Library/Fonts/OpenMono/OpenMono-Regular.ttf"
+run_expect 2
+grep -Eq '^SKIPPED +OpenMono +manual font release' "$work/output"
+grep -Fxq 'font fixture' "$HOME/Library/Fonts/OpenMono/OpenMono-Regular.ttf"
+
 # Check the shared package declarations still route to bootstrap's existing
 # installers and preserve their package arguments.
 (
