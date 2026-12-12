@@ -19,6 +19,7 @@
 !/themes/catppuccin-macchiato.json
 !/themes/catppuccin-mocha.json
 /mods/*
+!/mods/catppuccin-agents/
 !/mods/catppuccin-changes/
 !/mods/catppuccin-chrome/
 !/mods/catppuccin-files/

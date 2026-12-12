@@ -22,7 +22,7 @@
             "mod": "catppuccin-chrome"
           },
           "size": {
-            "px": 46
+            "px": 38
           },
           "window_drag": true
         },
@@ -45,7 +45,7 @@
               "id": "agents",
               "type": "block",
               "content": {
-                "mod": "agents"
+                "mod": "catppuccin-agents"
               },
               "size": {
                 "weight": 1
@@ -90,7 +90,7 @@
             }
           },
           "size": {
-            "px": 46
+            "px": 38
           },
           "window_drag": true
         },
@@ -161,7 +161,7 @@
               "hidden": true
             }
           ],
-          "padding": 8,
+          "padding": 4,
           "gap": 8
         },
         {
@@ -190,6 +190,6 @@
   "titlebar": "none",
   "traffic_lights": [
     12,
-    16
+    12
   ]
 }

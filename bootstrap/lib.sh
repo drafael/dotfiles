@@ -80,8 +80,8 @@ link_herdr_app_config() {
     settings.json \
     themes/catppuccin-latte.json themes/catppuccin-frappe.json \
     themes/catppuccin-macchiato.json themes/catppuccin-mocha.json \
-    mods/catppuccin-changes mods/catppuccin-chrome mods/catppuccin-files \
-    mods/catppuccin-status mods/catppuccin-tabs \
+    mods/catppuccin-agents mods/catppuccin-changes mods/catppuccin-chrome \
+    mods/catppuccin-files mods/catppuccin-status mods/catppuccin-tabs \
     layouts/catppuccin.json layouts/catppuccin-nvim.json \
     layouts/catppuccin-nvim-gitview.json layouts/catppuccin.svg; do
     herdr_app_source="$DOTFILES_DIR/.config/herdr-app/$herdr_app_entry"

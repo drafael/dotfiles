@@ -10,7 +10,9 @@ cp "$repository/bootstrap/lib.sh" "$repository/bootstrap/packages.sh" "$work/rep
 cp "$repository/.config/herdr/config.toml" "$repository/.config/herdr/.gitignore" "$work/repository/.config/herdr/"
 printf 'ordinary configuration\n' >"$work/repository/.config/ordinary/config"
 app_source="$work/repository/.config/herdr-app"
-mkdir -p "$app_source/layouts" "$app_source/themes" "$app_source/mods/catppuccin-tabs"
+mkdir -p "$app_source/layouts" "$app_source/themes" "$app_source/mods/catppuccin-tabs" "$app_source/mods/catppuccin-agents"
+cp "$repository/.config/herdr-app/mods/catppuccin-agents/main.js" "$repository/.config/herdr-app/mods/catppuccin-agents/mod.json" \
+  "$app_source/mods/catppuccin-agents/"
 cp "$repository/.config/herdr-app/settings.json" "$repository/.config/herdr-app/settings.macos.json" \
   "$repository/.config/herdr-app/.gitignore" "$app_source/"
 cp "$repository/.config/herdr-app/layouts/catppuccin.json" "$repository/.config/herdr-app/layouts/catppuccin-nvim.json" \
@@ -60,7 +62,7 @@ assert_link() {
     [ -d "$app_home${directory:+/$directory}" ]
     [ ! -L "$app_home${directory:+/$directory}" ]
   done
-  for relative in settings.json layouts/catppuccin.json layouts/catppuccin-nvim.json layouts/catppuccin-nvim-gitview.json themes/catppuccin-frappe.json mods/catppuccin-tabs; do
+  for relative in settings.json layouts/catppuccin.json layouts/catppuccin-nvim.json layouts/catppuccin-nvim-gitview.json themes/catppuccin-frappe.json mods/catppuccin-agents mods/catppuccin-tabs; do
     [ -L "$app_home/$relative" ]
     expected_source="$app_source/$relative"
     if [ "$relative" = settings.json ] && [ "$TEST_PLATFORM" = macos ]; then
@@ -290,7 +292,7 @@ done
 for path in view.json shared.json machines.json windows.json installed.json bootstrap-launch.log herdr-app.sock AGENTS.md layouts/.state/catppuccin.json layouts/workstation.json themes/catppuccin-local.json mods/catppuccin-local/main.js mods/catppuccin-tabs/gpui-kit.d.ts mods/catppuccin-tabs/jsconfig.json mods/gitview/bin/herdr-gitview mods/gitview/config.json mods/gitview-diff/.cache/image.png; do
   git -C "$work/repository" check-ignore --no-index -q ".config/herdr-app/$path"
 done
-for path in settings.json settings.macos.json layouts/catppuccin.json layouts/catppuccin-nvim.json layouts/catppuccin-nvim-gitview.json themes/catppuccin-frappe.json mods/catppuccin-tabs/main.js; do
+for path in settings.json settings.macos.json layouts/catppuccin.json layouts/catppuccin-nvim.json layouts/catppuccin-nvim-gitview.json themes/catppuccin-frappe.json mods/catppuccin-agents/main.js mods/catppuccin-tabs/main.js; do
   if git -C "$work/repository" check-ignore --no-index -q ".config/herdr-app/$path"; then
     printf 'portable GUI source unexpectedly ignored: %s\n' "$path" >&2
     exit 1

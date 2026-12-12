@@ -9,6 +9,7 @@ This project includes material from the projects below.
 Herdr (https://github.com/herdrdev/herdr-app)
 Licensed under the Apache License, Version 2.0.
 
+  - mods/catppuccin-agents is adapted from Herdr's mods/agents (0.1.21).
   - mods/catppuccin-tabs is adapted from Herdr's mods/tabs (0.1.12).
   - mods/catppuccin-chrome is adapted from Herdr's mods/workspace-chrome
     (0.1.12), including its icons.
