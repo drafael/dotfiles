@@ -3,7 +3,7 @@
 // bottom border, and the icons come from this mod's folder.
 
 import { View, div, image, svg } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
+import { h_flex } from "gpui-base";
 import { theme, run, props, window, shared, setShared, updates, layout } from "herdr";
 
 function find(node, id) {
@@ -37,13 +37,17 @@ export default class WorkspaceChrome extends View {
     const t = theme();
     const collapsed = narrow();
     if (props()?.footer) {
-      const row = (id, icon, label, dim, action) => h_flex().id(id).h(28).px(8).gap(9).items_center().rounded(8)
+      const row = (id, icon, label, dim, action) => h_flex().id(id).h(24).gap(6).items_center().rounded(6)
+        .when(collapsed, el => el.relative().w(18).justify_center())
+        .when(!collapsed, el => el.px(5))
         .text_color(dim ? t.dim : t.muted).hover(s => s.bg(t.hover).text_color(t.foreground)).cursor_pointer()
-        .on_click(action).child(svg(`mods/catppuccin-chrome/${icon}.svg`).size(14))
+        .on_click(action).child(svg(`mods/catppuccin-chrome/${icon}.svg`).size(13))
         .when(!collapsed, el => el.child(label));
-      return v_flex().size_full().bg(t.chrome).border_t(1).border_color(t.border).px(8).pt(4).pb(8).text_size(13)
+      return h_flex().size_full().items_center().justify_between().gap(collapsed ? 2 : 4).px(collapsed ? 2 : 5)
+        .bg(t.canvas).border_t(1).border_color(t.border).text_size(11.8)
         .child(row("settings", "settings", "Settings", false, () => run("app.settings"))
-          .when(Boolean(updates().app.ready), el => el.child(div().size(6).rounded_full().bg(t.accent))))
+          .when(Boolean(updates().app.ready), el => el.child(div().size(6).rounded_full().bg(t.accent)
+            .when(collapsed, dot => dot.absolute().top(0).right(0)))))
         .child(row("machine", "plus", "Add machine", true, () => run("mod.open", { name: "machine-add" })));
     }
     return h_flex().size_full().bg(t.canvas).border_b(1).border_color(t.border).pl(collapsed ? 6 : 14).pr(10).gap(4).items_center().text_size(13.5)
