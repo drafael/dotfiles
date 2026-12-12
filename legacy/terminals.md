@@ -17,13 +17,3 @@ brew install --cask wezterm
 ln -s ~/.dotfiles/.config/wezterm ~/.config/wezterm
 ```
 
-### [Warp](https://warp.dev/)
-
-```sh
-brew install --cask warp
-```
-```sh
-ln -s ~/.dotfiles/.warp ~/.warp
-```
-
-
