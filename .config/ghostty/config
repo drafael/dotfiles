@@ -24,6 +24,9 @@ font-size = 14
 
 cursor-style = block
 cursor-style-blink = false
+# Cursor Tail by Sahaj Bhatt (MIT; see shaders/LICENSE).
+# https://github.com/sahaj-b/ghostty-cursor-shaders/blob/9ad9158a93c0de0c045e1c6b27df37da698bc8af/ghostty/cursor_tail.glsl
+custom-shader = shaders/cursor_tail.glsl
 
 copy-on-select = clipboard
 
