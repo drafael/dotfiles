@@ -54,3 +54,5 @@ nbdist/
 *.pyc
 *.pyo
 *.o
+
+**/.claude/settings.local.json
