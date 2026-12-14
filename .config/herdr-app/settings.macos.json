@@ -16,5 +16,10 @@
   "font_weight": 100,
   "worktrees": {
     "directory": "~/code/worktrees"
+  },
+  "layouts": {
+    "main": {
+      "pane_gaps": "off"
+    }
   }
 }
