@@ -20,6 +20,9 @@
   "layouts": {
     "main": {
       "pane_gaps": "off"
+    },
+    "catppuccin-nvim-gitview": {
+      "sidebar_button": "hide"
     }
   }
 }
