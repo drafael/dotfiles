@@ -67,7 +67,7 @@ Installer output and mod-check diagnostics, including upstream scheduler/reload 
 
 ## Gitview GUI restore
 
-The default bootstrap runs `bootstrap/herdr-gitview.sh` after `herdr-nvim.sh`. It restores [herdr-gitview](https://github.com/ChmaraX/herdr-gitview) **v0.7.0** and selects the tracked `catppuccin-nvim-gitview` layout. The combined layout retains Neovim's Files panel and pane header, replacing only the Changes panel with Gitview. The original layouts remain available. Each desktop tab keeps its own repository and review state. Close and reopen Changes if you want it to use the terminal's current directory.
+The default bootstrap runs `bootstrap/herdr-gitview.sh` after `herdr-nvim.sh`. It restores [herdr-gitview](https://github.com/ChmaraX/herdr-gitview) **v0.7.0** and selects the tracked `catppuccin-nvim-gitview` layout. Based on Herdr 0.1.21's default layout, it uses the stock sidebar, tab bar, and pane headers with Catppuccin Frappé in dark mode and Latte in light mode. **Files** opens the Neovim tree and **Changes** opens Gitview. If either button is missing, open **Welcome** from the command palette and enable both under **Choose your panels**. The older layouts remain available; `catppuccin-nvim` still uses the custom Neovim pane header. Each desktop tab keeps its own repository and review state. Close and reopen Changes if you want it to use the terminal's current directory.
 
 Gitview uses the same GUI startup, readiness wait, and headless deferral as Neovim. Detailed installer/check output goes to a private `<HERDR_APP_HOME>/bootstrap-herdr-gitview.*` log and is also printed on failure. If setup was deferred, open the GUI, then run:
 

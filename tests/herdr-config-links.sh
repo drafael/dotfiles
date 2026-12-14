@@ -315,6 +315,7 @@ assert settings['theme'] == 'catppuccin-frappe'
 macos_settings = json.loads((root / 'settings.macos.json').read_text())
 assert macos_settings == {
     **settings, 'font': 'Monaco', 'ui_font': 'Helvetica Neue', 'font_weight': 100,
+    'layouts': {'main': {'pane_gaps': 'off'}},
 }
 layout = json.loads((root / 'layouts/catppuccin.json').read_text())
 assert layout['theme']['dark'] == 'catppuccin-frappe'
@@ -342,21 +343,25 @@ while nodes:
     nodes.extend(node.get('children', []))
 assert 'herdr-nvim' in mods
 assert any(node['content']['props']['role'] == 'sync' for node in nvim_layout['floating'])
-# The combined layout adds only Gitview and clone provenance, not runtime state.
-import copy
+# Keep stock chrome while routing the stock panel buttons to the custom mods.
 combined = json.loads((root / 'layouts/catppuccin-nvim-gitview.json').read_text())
-expected = copy.deepcopy(nvim_layout)
-expected['cloned_from'] = {'name': 'catppuccin-nvim', 'version': '0.1.18'}
-nodes = [expected]
+assert combined['cloned_from'] == {'name': 'main', 'version': '0.1.21'}
+assert combined['theme'] == {'light': 'catppuccin-latte', 'dark': 'catppuccin-frappe'}
+assert combined['options']['pane_gaps']['default'] == 'off'
+assert combined['floating'] == nvim_layout['floating']
+by_id = {}
+nodes = [combined]
 while nodes:
     node = nodes.pop()
-    if node.get('id') == 'changes':
-        node['content'] = {'mod': 'gitview', 'props': {'replaces': node['content']}}
-        break
+    by_id[node['id']] = node
     nodes.extend(node.get('children', []))
-else:
-    raise AssertionError('Neovim layout has no Changes slot')
-assert combined == expected
+assert by_id['sidebar-top']['content']['mod'] == 'sheet-side'
+assert by_id['tabs']['content'] == {'mod': 'sheet-tabs'}
+assert by_id['main']['content']['pane']['header']['content'] == {'mod': 'sheet-pane'}
+for slot, mod in {'files': 'herdr-nvim', 'changes': 'gitview'}.items():
+    content = next(child['content'] for child in by_id['panel-body']['children'] if child['id'] == slot)
+    assert content['mod'] == mod
+    assert content['props']['replaces'] == {'mod': slot, 'props': {'bare': True}}
 PY
 [ ! -s "$HERDR_CALLS" ]
 printf 'Herdr TUI and GUI config file links, backups, runtime preservation, reruns, XDG paths, overrides, conflicts, and ignore rules passed.\n'

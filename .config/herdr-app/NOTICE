@@ -18,6 +18,8 @@ Licensed under the Apache License, Version 2.0.
   - mods/catppuccin-files is adapted from Herdr's mods/files (0.1.12).
   - mods/catppuccin-changes is adapted from Herdr's mods/changes (0.1.12).
   - layouts/catppuccin.json is adapted from Herdr's layouts/main.json (0.1.12).
+  - layouts/catppuccin-nvim-gitview.json is adapted from Herdr's
+    layouts/main.json (0.1.21).
 
   The changes are described at the top of each mod's main.js and in RECIPE.md.
 
