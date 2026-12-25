@@ -25,7 +25,7 @@ bootstrap_packages() {
     macos:brew-formula:extras) package_list='ffmpeg-full imagemagick-full mise umputun/apps/revdiff' ;;
     macos:brew-cask:fonts)
       package_list='font-cascadia-code font-fira-code font-fira-code-nerd-font font-hack font-jetbrains-mono font-source-code-pro font-symbols-only-nerd-font' ;;
-    macos:brew-cask:terminal) package_list='ghostty' ;;
+    macos:brew-cask:terminal) package_list='ghostty rex-app' ;;
     macos:brew-cask:editors) package_list='intellij-idea visual-studio-code cursor zed' ;;
     macos:brew-cask:onepassword) package_list='1password 1password-cli' ;;
     # Herdr uses Homebrew on macOS. Other agent identities recognize existing

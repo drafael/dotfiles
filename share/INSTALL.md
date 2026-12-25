@@ -64,9 +64,10 @@ Review the scripts before running them because they change system preferences:
 
 ## Alternate terminals
 
-The bootstrap installs Ghostty on macOS and Arch, Kitty on Ubuntu and Fedora, and preserves Foot on Omarchy.
+The bootstrap installs Ghostty and Rex on macOS, Ghostty on Arch, and Kitty on Ubuntu and Fedora. It preserves Foot on Omarchy. The `rex-app` Homebrew cask requires macOS 15 or later.
 
 - [Ghostty installation](https://ghostty.org/docs/install/binary)
+- [Rex Homebrew cask](https://formulae.brew.sh/cask/rex-app)
 - [Kitty installation](https://sw.kovidgoyal.net/kitty/binary/)
 - [Omarchy terminal selection](https://github.com/basecamp/omarchy/blob/quattro/manual/15-terminal.md)
 - [Legacy terminal notes](../legacy/terminals.md)

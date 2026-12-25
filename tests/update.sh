@@ -490,6 +490,7 @@ grep -Fxq 'font fixture' "$HOME/Library/Fonts/OpenMono/OpenMono-Regular.ttf"
   [ "$(ensure_bootstrap_packages brew-formula java)" = 'openjdk@25 maven gradle' ]
   [ "$(ensure_bootstrap_packages brew-formula javascript)" = 'node bun' ]
   ensure_brew_casks() { printf '%s\n' "$*"; }
+  [ "$(ensure_bootstrap_packages brew-cask terminal)" = 'ghostty rex-app' ]
   [ "$(ensure_bootstrap_packages brew-cask editors)" = 'intellij-idea visual-studio-code cursor zed' ]
   PLATFORM=ubuntu
   ensure_ubuntu_packages() { printf '%s\n' "$*"; }

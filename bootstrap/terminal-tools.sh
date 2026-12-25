@@ -10,7 +10,7 @@ usage() {
   printf '%s\n' \
     'Usage: terminal-tools.sh' \
     '' \
-    'Install missing Neovim and the platform terminal application.'
+    'Install missing Neovim and platform terminal tools (Ghostty and Rex on macOS).'
 }
 
 nvim_version_is_supported() {
