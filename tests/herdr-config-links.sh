@@ -77,10 +77,7 @@ from pathlib import Path
 settings = json.loads(Path(sys.argv[1]).read_text())
 tui_config = tomllib.loads(Path(sys.argv[3]).read_text())
 assert settings['worktrees'] == tui_config['worktrees'] == {'directory': '~/code/worktrees'}
-if sys.argv[2] == 'macos':
-    assert settings['font'] == 'Monaco'
-    assert settings['ui_font'] == 'Helvetica Neue'
-else:
+if sys.argv[2] != 'macos':
     assert 'font' not in settings and 'ui_font' not in settings
 PY
 }
@@ -313,12 +310,16 @@ assert set(settings) == {
 assert settings['sounds'] == {'enabled': True}
 assert settings['theme'] == 'catppuccin-frappe'
 macos_settings = json.loads((root / 'settings.macos.json').read_text())
+# macOS has explicit font choices, but bootstrap does not depend on their names.
+for key in ('font', 'ui_font'):
+    family = macos_settings.pop(key, None)
+    assert isinstance(family, str) and family.strip(), f'{key} must name a font family'
 # These optional terminal preferences can change without affecting bootstrap.
 font_weight = macos_settings.pop('font_weight', None)
 assert font_weight is None or type(font_weight) is int, 'font_weight must be an integer or null'
 assert type(macos_settings.pop('terminal_rtl', False)) is bool, 'terminal_rtl must be a boolean'
 assert macos_settings == {
-    **settings, 'font': 'Monaco', 'ui_font': 'Helvetica Neue',
+    **settings,
     'layouts': {
         'main': {'pane_gaps': 'off'},
         'catppuccin-nvim-gitview': {'sidebar_button': 'hide'},

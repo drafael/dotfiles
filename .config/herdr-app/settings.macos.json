@@ -14,8 +14,8 @@
   "sounds": {
     "enabled": true
   },
-  "font": "Monaco",
-  "font_weight": 400,
+  "font": "FiraCode Nerd Font",
+  "font_weight": 200,
   "font_ligatures": false,
   "terminal_rtl": false,
   "terminal_line_height": 1,
