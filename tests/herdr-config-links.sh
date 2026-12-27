@@ -313,13 +313,17 @@ assert set(settings) == {
 assert settings['sounds'] == {'enabled': True}
 assert settings['theme'] == 'catppuccin-frappe'
 macos_settings = json.loads((root / 'settings.macos.json').read_text())
+# These optional terminal preferences can change without affecting bootstrap.
+font_weight = macos_settings.pop('font_weight', None)
+assert font_weight is None or type(font_weight) is int, 'font_weight must be an integer or null'
+assert type(macos_settings.pop('terminal_rtl', False)) is bool, 'terminal_rtl must be a boolean'
 assert macos_settings == {
-    **settings, 'font': 'Monaco', 'ui_font': 'Helvetica Neue', 'font_weight': 100,
+    **settings, 'font': 'Monaco', 'ui_font': 'Helvetica Neue',
     'layouts': {
         'main': {'pane_gaps': 'off'},
         'catppuccin-nvim-gitview': {'sidebar_button': 'hide'},
     },
-}
+}, 'macOS Herdr settings differ from the shared settings and expected overrides'
 layout = json.loads((root / 'layouts/catppuccin.json').read_text())
 assert layout['theme']['dark'] == 'catppuccin-frappe'
 nodes = [layout]
