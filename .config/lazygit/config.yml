@@ -1,7 +1,9 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/jesseduffield/lazygit/master/schema/config.json
 
-# Catppuccin Frappé with the blue accent.
 gui:
+  # Herdr reports itself as Ghostty but does not draw the detailed graph glyphs.
+  commitGraphStyle: classic
+  # Catppuccin Frappé with the blue accent.
   theme:
     activeBorderColor:
       - '#8caaee'
