@@ -1,22 +1,4 @@
 {
-  "zoom": 1,
-  "font": "Monaco",
-  "ui_font": "Helvetica Neue",
-  "sounds": {
-    "enabled": true
-  },
-  "font_ligatures": false,
-  "terminal_line_height": 1,
-  "terminal_cell_width": 1,
-  "terminal_scroll_speed": 1,
-  "minimum_contrast": 1,
-  "appearance": "dark",
-  "telemetry": false,
-  "theme": "catppuccin-frappe",
-  "font_weight": 100,
-  "worktrees": {
-    "directory": "~/code/worktrees"
-  },
   "layouts": {
     "main": {
       "pane_gaps": "off"
@@ -24,5 +6,24 @@
     "catppuccin-nvim-gitview": {
       "sidebar_button": "hide"
     }
-  }
+  },
+  "worktrees": {
+    "directory": "~/code/worktrees"
+  },
+  "zoom": 1,
+  "sounds": {
+    "enabled": true
+  },
+  "font": "Monaco",
+  "font_weight": 400,
+  "font_ligatures": false,
+  "terminal_rtl": false,
+  "terminal_line_height": 1,
+  "terminal_cell_width": 1,
+  "terminal_scroll_speed": 1,
+  "ui_font": "Helvetica Neue",
+  "telemetry": false,
+  "minimum_contrast": 1,
+  "appearance": "dark",
+  "theme": "catppuccin-frappe"
 }
