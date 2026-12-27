@@ -21,7 +21,7 @@ usage() {
   printf '%s\n' \
     'Usage: fonts.sh' \
     '' \
-    'Install Fira Code, JetBrains Mono, Cascadia Code, Source Code Pro, Hack,' \
+    'Install Fira Code, JetBrains Mono, Cascadia Code, Source Code Pro,' \
     'FiraCode Nerd Font, symbols-only Nerd Fonts, and the full OpenMono bundle' \
     '(OpenMono, OpenMono Kinky, and OpenMono Nerd).' \
     'Font installation does not change the selected terminal or desktop font.'
@@ -212,7 +212,7 @@ verify_requested_fonts() {
   if command -v fc-cache >/dev/null 2>&1; then
     fc-cache -f
   fi
-  for family_name in 'JetBrains Mono' 'Cascadia Code' 'Source Code Pro' Hack 'Symbols Nerd Font Mono'; do
+  for family_name in 'JetBrains Mono' 'Cascadia Code' 'Source Code Pro' 'Symbols Nerd Font Mono'; do
     font_family_is_available "$family_name" || fail "$family_name was not installed"
   done
   for family_name in 'OpenMono' 'OpenMono Kinky' 'OpenMono Nerd'; do

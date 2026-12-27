@@ -24,7 +24,7 @@ bootstrap_packages() {
     macos:brew-formula:podman) package_list='podman podman-compose kubernetes-cli helm minikube' ;;
     macos:brew-formula:extras) package_list='ffmpeg-full imagemagick-full mise umputun/apps/revdiff' ;;
     macos:brew-cask:fonts)
-      package_list='font-cascadia-code font-fira-code font-fira-code-nerd-font font-hack font-jetbrains-mono font-source-code-pro font-symbols-only-nerd-font' ;;
+      package_list='font-cascadia-code font-fira-code font-fira-code-nerd-font font-jetbrains-mono font-source-code-pro font-symbols-only-nerd-font' ;;
     macos:brew-cask:terminal) package_list='ghostty rex-app' ;;
     macos:brew-cask:editors) package_list='intellij-idea visual-studio-code cursor zed' ;;
     macos:brew-cask:onepassword) package_list='1password 1password-cli' ;;
@@ -37,7 +37,7 @@ bootstrap_packages() {
     ubuntu:system:cli)
       package_list='git git-lfs gh zsh tmux fzf fd-find zoxide ripgrep wl-clipboard build-essential unzip btop htop tig mc jq tree wget file ffmpeg 7zip poppler-utils imagemagick' ;;
     ubuntu:system:java) package_list='openjdk-25-jdk maven' ;;
-    ubuntu:system:fonts) package_list='ca-certificates curl fontconfig fonts-cascadia-code fonts-firacode fonts-hack fonts-jetbrains-mono jq unzip xz-utils' ;;
+    ubuntu:system:fonts) package_list='ca-certificates curl fontconfig fonts-cascadia-code fonts-firacode fonts-jetbrains-mono jq unzip xz-utils' ;;
     ubuntu:system:terminal) package_list='curl ca-certificates xz-utils python3 kitty' ;;
     ubuntu:system:docker) package_list='docker.io docker-compose-v2 docker-buildx' ;;
     ubuntu:system:podman) package_list='podman podman-compose' ;;
@@ -46,7 +46,7 @@ bootstrap_packages() {
     fedora:system:cli)
       package_list='git git-lfs gh glab curl ca-certificates zsh util-linux tmux fzf fd-find zoxide ripgrep wl-clipboard gcc gcc-c++ make unzip btop htop tig mc jq tree file 7zip poppler-utils ImageMagick' ;;
     fedora:system:java) package_list='java-25-openjdk-devel maven' ;;
-    fedora:system:fonts) package_list='adobe-source-code-pro-fonts cascadia-code-fonts fira-code-fonts fontconfig jetbrains-mono-fonts source-foundry-hack-fonts curl jq tar xz unzip' ;;
+    fedora:system:fonts) package_list='adobe-source-code-pro-fonts cascadia-code-fonts fira-code-fonts fontconfig jetbrains-mono-fonts curl jq tar xz unzip' ;;
     fedora:system:terminal) package_list='neovim kitty' ;;
     fedora:system:docker) package_list='moby-engine docker-compose docker-buildx' ;;
     fedora:system:podman) package_list='podman podman-compose' ;;
@@ -58,7 +58,7 @@ bootstrap_packages() {
       package_list='git git-lfs glab tmux fzf fd zoxide ripgrep starship wl-clipboard base-devel unzip btop htop lazygit tig mc yazi jq tree wget file ffmpeg 7zip poppler resvg imagemagick' ;;
     arch:system:java|omarchy:system:java) package_list='jdk25-openjdk maven gradle' ;;
     arch:system:fonts|omarchy:system:fonts)
-      package_list='adobe-source-code-pro-fonts ca-certificates curl fontconfig ttf-cascadia-code ttf-fira-code ttf-firacode-nerd ttf-hack ttf-jetbrains-mono ttf-nerd-fonts-symbols ttf-nerd-fonts-symbols-mono unzip' ;;
+      package_list='adobe-source-code-pro-fonts ca-certificates curl fontconfig ttf-cascadia-code ttf-fira-code ttf-firacode-nerd ttf-jetbrains-mono ttf-nerd-fonts-symbols ttf-nerd-fonts-symbols-mono unzip' ;;
     arch:system:terminal) package_list='neovim ghostty' ;;
     omarchy:system:terminal) package_list='nvim' ;;
     arch:system:docker|omarchy:system:docker) package_list='docker docker-compose docker-buildx kubectl helm minikube' ;;
