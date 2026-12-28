@@ -315,8 +315,11 @@ for key in ('font', 'ui_font'):
     family = macos_settings.pop(key, None)
     assert isinstance(family, str) and family.strip(), f'{key} must name a font family'
 # These optional terminal preferences can change without affecting bootstrap.
-font_weight = macos_settings.pop('font_weight', None)
-assert font_weight is None or type(font_weight) is int, 'font_weight must be an integer or null'
+for key in ('font_weight', 'font_weight_bold'):
+    weight = macos_settings.pop(key, None)
+    assert weight is None or type(weight) is int, f'{key} must be an integer or null'
+font_size = macos_settings.pop('font_size', None)
+assert font_size is None or type(font_size) in (int, float), 'font_size must be a number or null'
 assert type(macos_settings.pop('terminal_rtl', False)) is bool, 'terminal_rtl must be a boolean'
 assert macos_settings == {
     **settings,

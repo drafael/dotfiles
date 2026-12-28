@@ -15,7 +15,8 @@
     "enabled": true
   },
   "font": "FiraCode Nerd Font",
-  "font_weight": 200,
+  "font_weight": 300,
+  "font_weight_bold": 600,
   "font_ligatures": false,
   "terminal_rtl": false,
   "terminal_line_height": 1,
@@ -25,5 +26,6 @@
   "telemetry": false,
   "minimum_contrast": 1,
   "appearance": "dark",
-  "theme": "catppuccin-frappe"
+  "theme": "catppuccin-frappe",
+  "font_size": 15
 }
