@@ -425,7 +425,8 @@ reset_state
 mkdir -p "$work/archive" "$HOME/.local/bin"
 printf '#!/bin/sh\nprintf "new-release\\n"\n' >"$work/archive/lazygit"
 chmod +x "$work/archive/lazygit"
-tar -czf "$STATE/asset.tar.gz" -C "$work/archive" lazygit
+cp "$work/archive/lazygit" "$work/archive/diffbandit"
+tar -czf "$STATE/asset.tar.gz" -C "$work/archive" lazygit diffbandit
 if command -v sha256sum >/dev/null 2>&1; then
   checksum=$(sha256sum "$STATE/asset.tar.gz" | awk '{print $1}')
 else
@@ -434,6 +435,7 @@ else
   chmod +x "$work/bin/sha256sum"
 fi
 printf '%s  lazygit_2.0.0_linux_x86_64.tar.gz\n' "$checksum" >"$STATE/checksums.txt"
+printf '%s  diffbandit-v2.0.0-x86_64-unknown-linux-gnu.tar.gz\n' "$checksum" >>"$STATE/checksums.txt"
 cat >"$work/bin/curl" <<'EOF'
 #!/bin/sh
 set -eu
@@ -441,6 +443,9 @@ set -eu
 url=$2
 [ "$3" = -o ]
 case $url in
+  */CoreyKaylor/diffbandit/releases/latest)
+    printf '{"tag_name":"v2.0.0","assets":[{"name":"diffbandit-v2.0.0-x86_64-unknown-linux-gnu.tar.gz","browser_download_url":"https://fixture.invalid/asset"},{"name":"SHA256SUMS.txt","browser_download_url":"https://fixture.invalid/checksums"}]}' >"$4"
+    ;;
   */releases/latest)
     printf '{"tag_name":"v2.0.0","assets":[{"name":"lazygit_2.0.0_linux_x86_64.tar.gz","browser_download_url":"https://fixture.invalid/asset"},{"name":"checksums.txt","browser_download_url":"https://fixture.invalid/checksums"}]}' >"$4"
     ;;
@@ -453,7 +458,10 @@ printf '#!/bin/sh\nprintf "x86_64\\n"\n' >"$work/bin/uname"
 chmod +x "$work/bin/curl" "$work/bin/uname"
 printf '#!/bin/sh\nprintf "old-release\\n"\n' >"$HOME/.local/bin/lazygit"
 chmod +x "$HOME/.local/bin/lazygit"
+cp "$HOME/.local/bin/lazygit" "$HOME/.local/bin/diffbandit"
 TEST_PLATFORM=ubuntu run_expect 2
+grep -Eq '^UPDATED +diffbandit .*atomic' "$work/output"
+[ "$("$HOME/.local/bin/diffbandit")" = new-release ]
 grep -Eq '^UPDATED +lazygit .*atomic' "$work/output"
 [ "$("$HOME/.local/bin/lazygit")" = new-release ]
 printf 'tampering\n' >>"$STATE/asset.tar.gz"
@@ -461,7 +469,9 @@ reset_state
 TEST_PLATFORM=ubuntu run_expect 1
 grep -Eq '^FAILED +lazygit ' "$work/output"
 [ "$("$HOME/.local/bin/lazygit")" = new-release ]
-rm "$HOME/.local/bin/lazygit"
+grep -Eq '^FAILED +diffbandit ' "$work/output"
+[ "$("$HOME/.local/bin/diffbandit")" = new-release ]
+rm "$HOME/.local/bin/lazygit" "$HOME/.local/bin/diffbandit"
 
 # A fully current, empty optional set succeeds, rather than treating missing
 # bootstrap tools as either installation requests or blocked updates.
@@ -487,6 +497,7 @@ grep -Fxq 'font fixture' "$HOME/Library/Fonts/OpenMono/OpenMono-Regular.ttf"
   . "$BOOTSTRAP_DIR/lib.sh"
   PLATFORM=macos
   ensure_brew_formulas() { printf '%s\n' "$*"; }
+  bootstrap_packages macos brew-formula cli | grep -Fxq coreykaylor/tap/diffbandit
   [ "$(ensure_bootstrap_packages brew-formula java)" = 'openjdk@25 maven gradle' ]
   [ "$(ensure_bootstrap_packages brew-formula javascript)" = 'node bun' ]
   ensure_brew_casks() { printf '%s\n' "$*"; }

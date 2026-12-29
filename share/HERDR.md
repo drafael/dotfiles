@@ -80,6 +80,10 @@ Gitview requires the linked combined layout, completed Neovim setup, and `git`, 
 
 The tracked layout already contains Gitview's Changes entry, making the installer's atomic layout patch a no-op and preserving its dotfile symlink. Binaries, generated absolute paths in `mods/gitview/config.json`, cached images, review notes, traces, and platform-specific key bindings stay machine-local. No Rust toolchain is needed. Existing shortcuts are kept. With free keys, Cmd-Shift-G toggles Changes and Cmd-G opens Gitview in a tab; Linux uses Ctrl-Alt-Shift-G and Ctrl-Alt-G.
 
+In local spaces, select a changed text file to see a side-by-side **DiffBandit** preview in the Changes sidebar or Gitview tab. The header shows `DiffBandit` when the pager is active. The preview uses `nvim -l` and `diffbandit pager` on `PATH` without opening an editor. Press `D` for the interactive comparison in the current tab’s Neovim, or `Enter` to edit normally.
+
+Gitview keeps its own preview for remote spaces, conflicts, binary files, and truncated diffs. It also falls back to that preview if the pager is unavailable. If you reinstall Gitview outside bootstrap, rerun `bootstrap/herdr-gitview.sh` to restore the integration from `bootstrap/herdr-diffbandit/`.
+
 Gitview runs programs and reads project files. Staging, unstaging, discarding, and committing modify the chosen repository; discard asks for confirmation. Commit uses staged changes, or stages and commits everything when nothing is staged. Notes can be pasted into an agent's input or submitted explicitly. Diagnostic traces are local under `<HERDR_APP_HOME>/data/gitview/trace`; the command palette can turn tracing off. Upstream provides desktop bundles and GUI tests for macOS and Linux.
 
 ## Keyboard reference
@@ -184,6 +188,7 @@ Use the `catppuccin-nvim-gitview` layout. Click Changes or use the panel shortcu
 | --- | --- | --- |
 | `j` / `k`, `↑` / `↓` | File list or diff | Move between files in the list, or lines in the diff |
 | `Enter` | File list or diff | Edit a file in Neovim (at the cursor line from the diff); toggle a folder or expand an unchanged-lines fold |
+| `D` | File list or diff | Open the selected comparison in DiffBandit (local spaces only). Press `<Space>gc` in Neovim to close the diff. |
 | `s` / `u` / `x` | File list or diff | Stage / unstage / discard the selected item or shown file |
 | `c`, then message and `Enter` | File list | Write a commit message and commit; Shift-Enter adds a newline |
 | `t` | File list | Toggle flat list / tree |
@@ -191,6 +196,7 @@ Use the `catppuccin-nvim-gitview` layout. Click Changes or use the panel shortcu
 | `l` | File list | Open history |
 | `n` | File list | Open review notes |
 | `J` / `K` | Diff | Next / previous file |
+| `h` / `l`, `←` / `→` | Diff | Scroll both code columns horizontally. DiffBandit keeps the line numbers and connectors fixed. |
 | `m` | Diff | Toggle diff / preview for Markdown, images, SVG, or HTML |
 | `v` or mouse drag, then `a` | Staged/unstaged, base comparison, or History commit diff | Select lines and write a review note; Enter saves it, Esc cancels |
 | `p` | File list or diff | Choose an agent for the notes; Enter pastes without submitting, Shift-Enter submits |

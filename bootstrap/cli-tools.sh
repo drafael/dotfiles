@@ -75,6 +75,17 @@ install_linux_lazygit() {
   install_github_release_archive LazyGit jesseduffield/lazygit lazygit_ "_linux_${release_arch}.tar.gz" lazygit
 }
 
+install_linux_diffbandit() {
+  command -v diffbandit >/dev/null 2>&1 && return
+
+  case $(uname -m) in
+    x86_64|amd64) release_arch=x86_64 ;;
+    aarch64|arm64) release_arch=aarch64 ;;
+    *) fail "DiffBandit does not publish a supported Linux archive for $(uname -m)" ;;
+  esac
+  install_github_release_archive DiffBandit CoreyKaylor/diffbandit diffbandit-v "-${release_arch}-unknown-linux-gnu.tar.gz" diffbandit
+}
+
 install_linux_mdc() {
   if command -v mdc >/dev/null 2>&1; then
     return
@@ -174,7 +185,7 @@ install_omarchy_cli_tools() {
 }
 
 verify_cli_commands() {
-  for command_name in git git-lfs gh glab starship tmux fzf fd zoxide rg btop htop lazygit tig mc yazi mdc jq tree wget; do
+  for command_name in git git-lfs gh glab starship tmux fzf fd zoxide rg btop htop lazygit diffbandit tig mc yazi mdc jq tree wget; do
     require_command "$command_name"
   done
   require_command file
@@ -197,6 +208,9 @@ install_cli_tools() {
     arch) install_arch_cli_tools ;;
     omarchy) install_omarchy_cli_tools ;;
   esac
+  if [ "$PLATFORM" != macos ]; then
+    install_linux_diffbandit
+  fi
   refresh_standard_paths
   verify_cli_commands
 }

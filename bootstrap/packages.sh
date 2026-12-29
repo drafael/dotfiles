@@ -16,7 +16,7 @@ bootstrap_packages() {
   package_list=''
   case "$package_platform:$package_manager:$package_group" in
     macos:brew-formula:cli)
-      package_list='git git-lfs gh glab starship tmux fzf fd zoxide ripgrep btop htop lazygit tig midnight-commander yazi kooler/apps/middaycommander jq tree wget sevenzip poppler resvg' ;;
+      package_list='git git-lfs gh glab starship tmux fzf fd zoxide ripgrep btop htop lazygit coreykaylor/tap/diffbandit tig midnight-commander yazi kooler/apps/middaycommander jq tree wget sevenzip poppler resvg' ;;
     macos:brew-formula:javascript) package_list='node bun' ;;
     macos:brew-formula:java) package_list='openjdk@25 maven gradle' ;;
     macos:brew-formula:terminal) package_list='neovim' ;;

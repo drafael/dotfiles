@@ -13,6 +13,18 @@
     autocrlf = input
     excludesfile = ~/.gitignore_global
 
+[merge]
+    tool = diffbandit
+
+[mergetool "diffbandit"]
+    cmd = diffbandit merge \"$BASE\" \"$LOCAL\" \"$REMOTE\" \"$MERGED\"
+    # Quitting without saving also exits zero. Let Git check for changes.
+    trustExitCode = false
+
+# Git difftool falls back to merge.tool when diff.tool is unset.
+[difftool "diffbandit"]
+    cmd = diffbandit diff \"$LOCAL\" \"$REMOTE\"
+
 [pull]
     rebase = true
 

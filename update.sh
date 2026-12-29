@@ -455,7 +455,7 @@ update_standalone_tools() {
   native_bin_dir=$(real_path "$HOME/.local/bin")
   native_claude_dir=$(real_path "$HOME/.local/share/claude/versions")
   native_opencode_dir=$(real_path "$HOME/.opencode/bin")
-  for native_name in claude codex opencode pi starship lazygit mdc revdiff nvim yazi ya kubectl helm minikube op mise; do
+  for native_name in claude codex opencode pi starship lazygit diffbandit mdc revdiff nvim yazi ya kubectl helm minikube op mise; do
     native_command=$(command -v "$native_name" 2>/dev/null) || continue
     native_path=$(real_path "$native_command")
     package_owned_path "$native_path" && continue
@@ -489,15 +489,16 @@ update_standalone_tools() {
           report SKIPPED pi 'managed installation is unrecognized or not writable'
         fi
         ;;
-      "lazygit:$native_bin_dir/lazygit"|"mdc:$native_bin_dir/mdc"|"revdiff:$native_bin_dir/revdiff")
+      "lazygit:$native_bin_dir/lazygit"|"diffbandit:$native_bin_dir/diffbandit"|"mdc:$native_bin_dir/mdc"|"revdiff:$native_bin_dir/revdiff")
         [ "$PLATFORM" != macos ] || { report SKIPPED "$native_name" 'standalone macOS release adapter not established'; continue; }
         case $(uname -m) in
-          x86_64|amd64) archive_arch=amd64; lazygit_arch=x86_64 ;;
-          aarch64|arm64) archive_arch=arm64; lazygit_arch=arm64 ;;
+          x86_64|amd64) archive_arch=amd64; lazygit_arch=x86_64; diffbandit_arch=x86_64 ;;
+          aarch64|arm64) archive_arch=arm64; lazygit_arch=arm64; diffbandit_arch=aarch64 ;;
           *) report SKIPPED "$native_name" 'unsupported release architecture'; continue ;;
         esac
         case $native_name in
           lazygit) update_archive_tool lazygit jesseduffield/lazygit lazygit_ "_linux_$lazygit_arch.tar.gz" ;;
+          diffbandit) update_archive_tool diffbandit CoreyKaylor/diffbandit diffbandit-v "-$diffbandit_arch-unknown-linux-gnu.tar.gz" ;;
           mdc) update_archive_tool mdc kooler/MiddayCommander MiddayCommander_ "_linux_$archive_arch.tar.gz" ;;
           revdiff) update_archive_tool revdiff umputun/revdiff revdiff_ "_linux_$archive_arch.tar.gz" ;;
         esac

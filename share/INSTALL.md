@@ -27,7 +27,7 @@ Run as your normal user with Python 3 and jq on `PATH`. Missing prerequisites pr
 | OpenCode native installation | Run `opencode upgrade --method curl` only for its recognized, writable `~/.opencode/bin` installation. |
 | Managed Pi | Validate the managed-install marker and run `pi update --no-approve`; do not migrate npm installations or update project resources. |
 | Pi extension packages (any Pi installation owner) | Run `pi update --extensions --no-approve` from a temporary directory to reconcile global packages, preserving configured pins and ignoring project resources. Report command success as `UPDATED` even when packages were already current. |
-| Linux user-local LazyGit, Midday Commander, RevDiff | Reuse bootstrap's checksum-verifying release downloader. Stage downloads, compare with the existing binary, and atomically replace recognized writable files in `~/.local/bin`. |
+| Linux user-local LazyGit, DiffBandit, Midday Commander, RevDiff | Reuse bootstrap's checksum-verifying release downloader. Stage downloads, compare with the existing binary, and atomically replace recognized writable files in `~/.local/bin`. |
 | APT, DNF, pacman, Omarchy system packages, Snap | Inventory selected installed packages and report them as skipped. No sudo or system-update command is executed, even if cached credentials are available. |
 | Other standalone installations and manually downloaded fonts | Report recognized tools as skipped; do not guess ownership, overwrite links, rerun installers, or move version pins. |
 
@@ -150,7 +150,11 @@ Docker group membership grants root-equivalent access and is never changed by th
 
 ## Additional command-line tools
 
-The main bootstrap installs btop, htop, LazyGit, Tig, Midnight Commander, Yazi, Midday Commander (`mdc`), jq, tree, and wget. It also installs Yazi's recommended preview dependencies. On Ubuntu and Fedora, unavailable optional dependencies such as `resvg` produce a warning. Fedora installs Yazi from a checksum-verified official release instead of a community COPR; if `wget` is absent, it installs Fedora's `wget1-wget` package.
+The main bootstrap installs btop, htop, LazyGit, DiffBandit, Tig, Midnight Commander, Yazi, Midday Commander (`mdc`), jq, tree, and wget. It also installs Yazi's recommended preview dependencies. On Ubuntu and Fedora, unavailable optional dependencies such as `resvg` produce a warning. Fedora installs Yazi from a checksum-verified official release instead of a community COPR; if `wget` is absent, it installs Fedora's `wget1-wget` package.
+
+The standalone [DiffBandit CLI](https://github.com/CoreyKaylor/diffbandit) is separate from the Neovim plugin. Bootstrap uses `coreykaylor/tap/diffbandit` on macOS and verifies the Linux x86-64 or ARM64 release against `SHA256SUMS.txt` before installing it in `~/.local/bin`.
+
+Run `git mergetool` to resolve conflicts with DiffBandit. In DiffBandit, use `>>` for local or `<<` for remote, then `w` to save and `q` to quit. **If you quit without saving, answer `n` when Git asks whether the merge succeeded.** DiffBandit 0.3.0 returns success even on an unsaved quit, so Git checks for a changed file instead of trusting the exit code.
 
 The fonts category installs Fira Code, JetBrains Mono, Cascadia Code, Source Code Pro, FiraCode Nerd Font, and the regular and monospace symbols-only Nerd Fonts. macOS uses Homebrew casks. Arch and Omarchy use their signed platform packages; Omarchy's selected system font remains unchanged. Ubuntu installs Fira Code, JetBrains Mono, and Cascadia Code from APT. Because Ubuntu 24.04 does not package Source Code Pro, the script installs Adobe's pinned, checksum-verified OpenType release under `${XDG_DATA_HOME:-$HOME/.local/share}/fonts`. Ubuntu and Fedora install checksum-verified Nerd Fonts release archives under `${XDG_DATA_HOME:-$HOME/.local/share}/fonts` and copy the upstream Fontconfig fallback configuration to `${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/conf.d`. Fedora installs Fira Code, JetBrains Mono, Cascadia Code, and Source Code Pro from its package repositories.
 

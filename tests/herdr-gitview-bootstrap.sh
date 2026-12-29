@@ -7,6 +7,7 @@ work=$(CDPATH= cd -- "$work" && pwd)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 mkdir -p "$work/bootstrap" "$work/bin"
 cp "$repository/bootstrap/lib.sh" "$repository/bootstrap/packages.sh" "$work/bootstrap/"
+cp -R "$repository/bootstrap/herdr-diffbandit" "$work/bootstrap/"
 sed '$d' "$repository/bootstrap/herdr-gitview.sh" >"$work/bootstrap/herdr-gitview.sh"
 printf '\nbootstrap_init() { PLATFORM=${TEST_PLATFORM:-macos}; }\nmain "$@"\n' >>"$work/bootstrap/herdr-gitview.sh"
 ln -s "$(command -v jq)" "$work/bin/jq"
@@ -74,6 +75,31 @@ for mod in gitview gitview-agents gitview-ask gitview-diff gitview-keys gitview-
   mkdir -p "$HERDR_APP_HOME/mods/$mod"
   printf '// installed fixture\n' >"$HERDR_APP_HOME/mods/$mod/main.js"
 done
+printf 'export const MODES = { files: {keys: []}, commit: {keys: []} };\n' >"$HERDR_APP_HOME/mods/gitview/modes.js"
+cat >"$HERDR_APP_HOME/mods/gitview-diff/main.js" <<'JS'
+const KEYS = [];
+this.col = COL_FALLBACK;
+this.col = col;
+this.width = width;
+this.view = view;
+diff = await gv(args);
+this.diff = diff;
+this.maxCols = diffs.widestColumns(this.diff.rows);
+const ctx = {
+      offsetX: this.scroll.left,
+};
+diffHeader(t, this.view, {});
+JS
+cat >"$HERDR_APP_HOME/mods/gitview-diff/diffview.js" <<'JS'
+row.child(
+      h_flex()
+);
+JS
+cat >"$HERDR_APP_HOME/mods/gitview-diff/engine.js" <<'JS'
+export async function gv(args) {
+  return exec("/usr/bin/env", [...hostEnv(cfg), cfg.bin, "json", ...args]);
+}
+JS
 mkdir -p "$HERDR_APP_HOME/mods/gitview/bin"
 cat >"$HERDR_APP_HOME/mods/gitview/bin/herdr-gitview" <<'BIN'
 #!/bin/sh
@@ -156,6 +182,17 @@ for platform in macos ubuntu fedora arch omarchy; do
   cmp "$snapshot" "$STATE/source-layout.json"
   run_expect 0
   [ "$(readlink "$HERDR_APP_HOME/layouts/catppuccin-nvim-gitview.json")" = "$STATE/source-layout.json" ]
+  sh "$work/bootstrap/herdr-diffbandit/install.sh"
+  [ "$(grep -Fc 'MODES.files.keys.push(diffBandit)' "$HERDR_APP_HOME/mods/gitview/modes.js")" = 1 ]
+  [ "$(grep -Fc 'KEYS.unshift(diffBandit)' "$HERDR_APP_HOME/mods/gitview-diff/main.js")" = 1 ]
+  grep -Fq 'setShared("gitview.previewOff", ["markdown", "html"])' "$HERDR_APP_HOME/mods/gitview-diff/main.js"
+  grep -Fq 'diff = await previewDiff(this, args)' "$HERDR_APP_HOME/mods/gitview-diff/main.js"
+  grep -Fq '...hostEnv(cfg), ...prefix, cfg.bin' "$HERDR_APP_HOME/mods/gitview-diff/engine.js"
+  grep -Fq 'this.diff.scrollCols ?? diffs.widestColumns' "$HERDR_APP_HOME/mods/gitview-diff/main.js"
+  [ "$(grep -Fc 'row.gutter ? bands(' "$HERDR_APP_HOME/mods/gitview-diff/diffview.js")" = 1 ]
+  cmp "$repository/bootstrap/herdr-diffbandit/bands.js" "$HERDR_APP_HOME/mods/gitview-diff/bands.js"
+  cmp "$repository/bootstrap/herdr-diffbandit/preview.lua" "$HERDR_APP_HOME/mods/gitview-diff/preview.lua"
+  cmp "$repository/bootstrap/herdr-diffbandit/open.lua" "$HERDR_APP_HOME/mods/gitview/diffbandit.lua"
   [ "$(grep -c '^do layout.switch' "$CALLS")" = 1 ]
   [ "$(wc -l <"$STATE/installs" | tr -d ' ')" = 2 ]
   [ "$(grep -Fxc launch "$CALLS")" = 0 ]

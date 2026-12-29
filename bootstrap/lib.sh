@@ -220,7 +220,7 @@ install_github_release_archive() {
   archive="${archive_prefix}${release_version}${archive_suffix}"
   archive_url=$(jq -er --arg name "$archive" '.assets[] | select(.name == $name) | .browser_download_url' "$metadata") ||
     fail "$label release asset not found: $archive"
-  checksums_url=$(jq -er '(([.assets[] | select(.name == "checksums.txt")][0] // [.assets[] | select(.name | endswith("_checksums.txt"))][0]).browser_download_url // empty)' "$metadata") ||
+  checksums_url=$(jq -er '(([.assets[] | select(.name == "checksums.txt" or .name == "SHA256SUMS.txt")][0] // [.assets[] | select(.name | endswith("_checksums.txt"))][0]).browser_download_url // empty)' "$metadata") ||
     fail "$label release checksums were not published"
 
   info "Installing $label $release_tag"

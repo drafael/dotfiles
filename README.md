@@ -42,7 +42,7 @@ Package installation and login-shell changes may request your password. Each scr
 The default bootstrap scripts install:
 
 - Git, Git LFS, GitHub CLI (`gh`), GitLab CLI (`glab`), Starship, Neovim, fzf, fd, zoxide, and ripgrep
-- btop, htop, LazyGit, Tig, Midnight Commander, Yazi, Midday Commander (`mdc`), jq, tree, and wget
+- btop, htop, LazyGit, DiffBandit CLI, Tig, Midnight Commander, Yazi, Midday Commander (`mdc`), jq, tree, and wget
 - Yazi preview support through FFmpeg, 7-Zip, Poppler, `resvg`, and ImageMagick where platform packages are available
 - Node.js and Bun runtimes, plus TypeScript, TypeScript Language Server, and `tsx`
 - Ghostty and Rex (`rex-app`) on macOS, Ghostty on Arch, and Kitty on Ubuntu and Fedora
@@ -214,6 +214,8 @@ Neovim's leader is Space. **Gitview commits staged changes, but stages and commi
 | Neovim | `<Space>ai` | Insert a file/line reference into the agent input |
 | GUI | `Cmd-Shift-G` / `Cmd-G` | Toggle Changes / open the Gitview tab |
 | Gitview file list | `j/k`, `Enter` | Select a file, then edit it in Neovim |
+| Gitview list or diff | `D` | Open the automatic side-by-side DiffBandit preview in Neovim for interactive review (local spaces only) |
+| Neovim | `<Space>gd` / `<Space>gc` | Open repository changes / close the diff |
 | Gitview list or diff | `s` / `u` / `x` | Stage / unstage / discard |
 | Gitview file list | `c` | Write a commit message; Enter commits |
 | Gitview staged/unstaged diff | `v`, then `a` | Select lines and write a review note |

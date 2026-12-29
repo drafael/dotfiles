@@ -86,6 +86,7 @@ main() {
         "https://raw.githubusercontent.com/ChmaraX/herdr-gitview/$HERDR_GITVIEW_VERSION/install.sh" \
         --app --version "$HERDR_GITVIEW_VERSION"
     ) &&
+    sh "$BOOTSTRAP_DIR/herdr-diffbandit/install.sh" &&
     herdr_gitview_status=$("$HERDR_APP_HOME/mods/gitview/bin/herdr-gitview" json status --repo "$DOTFILES_DIR") &&
     printf '%s\n' "$herdr_gitview_status" | jq -e '(has("error") | not) and (.root | type == "string") and (.sections | type == "array")' >/dev/null &&
     (
@@ -95,7 +96,7 @@ main() {
       done
     )
   } >"$herdr_gitview_log" 2>&1; then
-    info "Restored herdr-gitview $HERDR_GITVIEW_VERSION in catppuccin-nvim-gitview (Changes / Cmd-Shift-G, Cmd-G)"
+    info "Restored herdr-gitview $HERDR_GITVIEW_VERSION in catppuccin-nvim-gitview (Changes / Cmd-Shift-G, Cmd-G; D for DiffBandit)"
   else
     cat "$herdr_gitview_log" >&2
     if [ "$herdr_gitview_previous" != catppuccin-nvim-gitview ]; then

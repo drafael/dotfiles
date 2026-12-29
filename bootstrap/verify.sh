@@ -45,6 +45,7 @@ print_command_version() {
     btop) first_line btop --version ;;
     htop) first_line htop --version ;;
     lazygit) first_line lazygit --version ;;
+    diffbandit) first_line diffbandit --version ;;
     tig) first_line tig --version ;;
     mc) first_line mc --version ;;
     yazi) first_line yazi --version ;;
@@ -185,7 +186,7 @@ main() {
     warn 'mise is not available'
   fi
 
-  for command_name in git git-lfs gh glab node npm bun tsc typescript-language-server tsx tmux nvim btop htop lazygit tig mc yazi mdc jq tree wget fzf fd zoxide rg revdiff java javac mvn; do
+  for command_name in git git-lfs gh glab node npm bun tsc typescript-language-server tsx tmux nvim btop htop lazygit diffbandit tig mc yazi mdc jq tree wget fzf fd zoxide rg revdiff java javac mvn; do
     print_command_version "$command_name"
   done
   print_yazi_support
