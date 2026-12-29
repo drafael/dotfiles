@@ -13,7 +13,9 @@ tmp=$(mktemp -d "$mods/.diffbandit.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 grep -Fq 'export const MODES = {' "$list"
 grep -Fq 'const KEYS = [' "$diff"
+# The release runs cfg.bin directly; older installs pass hostEnv via env.
 sed -e 's/function gv(args) {/function gv(args, prefix = []) {/' \
+    -e 's|exec(cfg.bin, \["json",|exec("/usr/bin/env", [...prefix, cfg.bin, "json",|' \
     -e 's/hostEnv(cfg), cfg.bin/hostEnv(cfg), ...prefix, cfg.bin/' "$engine" >"$tmp/engine.js"
 grep -Fq 'function gv(args, prefix = [])' "$tmp/engine.js"
 grep -Fq '...prefix, cfg.bin' "$tmp/engine.js"

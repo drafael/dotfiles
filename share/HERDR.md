@@ -37,19 +37,17 @@ TUI configuration linking does not launch, stop, or reload Herdr. Apply changes 
 
 ## GUI configuration
 
-`.config/herdr-app/` contains the portable GUI preferences, the original Catppuccin layout, the `catppuccin-nvim` and `catppuccin-nvim-gitview` variants, personal Catppuccin mods, including an Agents panel with the same heading height as Spaces, icons, and all four flavor themes. Frappé is the default theme in `settings.json` and the layout's dark theme; the layout retains Latte for light appearance. Shared preferences include dark appearance, disabled ligatures, and disabled telemetry. On macOS, `settings.macos.json` sets the terminal and panel fonts. Other platforms use Herdr's default fonts. Binary paths, worktree paths, and remote-host definitions are not included. Platform-specific shipped keyboard bindings are not copied.
+`dev` is the only custom layout. It keeps Herdr's native sidebar, tabs and pane headers. **Files** opens the Neovim tree and **Changes** opens Gitview. If either button is missing, open **Welcome** from the command palette and enable it under **Choose your panels**. Panel visibility is remembered per space.
 
-`bootstrap/link-dotfiles.sh` links an explicit list of portable assets: `settings.json` and the individual personal layout, theme, and mod entries into `${HERDR_APP_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/herdr-app}`. On macOS, the `settings.json` destination links to the repository's `settings.macos.json`; on other platforms it links to the default `settings.json`. The home and its `layouts`, `themes`, and `mods` directories remain real. Conflicting managed entries are backed up under `~/.dotfiles-backups/`; directory symlinks require manual migration. Shipped files, layout click state, sessions, sockets, caches, and window state remain machine-local and are not tracked. The mods' generated type declarations and editor configuration are ignored. Extra files in the checkout are not discovered or linked, even if they sit alongside the managed layouts, themes, or mods. Remote machines and connections come from each destination machine's own Herdr/core configuration, not from this repository.
+`bootstrap/link-dotfiles.sh` links `layouts/dev.json`, the four Catppuccin themes and `settings.json` into `${HERDR_APP_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/herdr-app}`. Frappé is the default dark theme and Latte is the light theme. On macOS, the settings link points to `settings.macos.json`, where `font` and `ui_font` select the terminal and panel fonts. Other platforms use Herdr's default fonts.
 
-Edit `settings.macos.json` to change macOS fonts (`font` for terminal/code text, `ui_font` for panel UI). Keep both font fields absent from the default settings to retain Herdr's defaults elsewhere. The two files otherwise share the same preferences. Run `./bootstrap/link-dotfiles.sh` to migrate an existing settings link; it backs up the previous link. Settings apply live where layouts/mods do not override them.
+The GUI home and its `layouts`, `themes` and `mods` directories must be real directories. Conflicting managed files are backed up under `~/.dotfiles-backups/`. The linker retires old Catppuccin layout and mod links only when they point to this checkout. Local copies, other links, sessions, layout state, caches and host definitions stay on the machine.
 
-When a required layout is missing, `herdr-nvim.sh` and `herdr-gitview.sh` create missing GUI asset links automatically. They leave existing preferences and links untouched, and do not link shell or TUI configuration. Use `link-dotfiles.sh` explicitly to refresh all managed assets, with backups for conflicting entries.
-
-On a fresh machine, the default Herdr layout gets Frappé from settings. To select the full Catppuccin layout after opening the GUI, run `herdr-app do layout.switch --name catppuccin`. Dotfile linking does not copy the runtime state that records the selected layout or launch the app; the GUI mod setup steps below start it when needed. The Catppuccin tab bar's `content.props.panels` in `layouts/catppuccin.json` pins the Files and Changes buttons on every machine, overriding the machine-local welcome selection. Set it to `["files"]`, `["changes"]`, or `[]` to choose the buttons; remove the property to follow Herdr's welcome choices again. Bootstrap already links the layout and its tab mod, so no `shared.json` copy or startup-state edit is needed. Panel open/closed state remains local and remembered per space. The Files and Changes mods run shell/Git commands and read project files; submitting a commit message stages all changes and commits them. These personal clones do not automatically receive shipped-mod fixes.
+Linking does not start Herdr or select a layout. The two restore steps below select `dev` and fill missing GUI links without replacing existing settings.
 
 ## Neovim GUI restore
 
-The default bootstrap runs `bootstrap/herdr-nvim.sh` after linking the GUI configuration. It restores [herdr-nvim](https://github.com/ChmaraX/herdr-nvim) **v1.3.1**, the release used by the tracked `catppuccin-nvim` layout. The two upstream mods and their Neovim runtime stay machine-local; the installer downloads the platform bundle and verifies its SHA-256. No Rust build is needed.
+The default bootstrap runs `bootstrap/herdr-nvim.sh` after linking the GUI configuration. It restores [herdr-nvim](https://github.com/ChmaraX/herdr-nvim) **v1.3.1** for `dev`. The two upstream mods and their Neovim runtime stay machine-local; the installer downloads the platform bundle and verifies its SHA-256. No Rust build is needed.
 
 The installer requires a running Herdr GUI and Neovim 0.10+. Do not switch layouts during setup: upstream edits the layout on screen. Bootstrap installs Neovim through `terminal-tools.sh`. If the GUI is installed but not running, it launches `herdr-app` in the background with the selected `HERDR_APP_HOME`, keeps it alive after bootstrap exits, and waits up to 30 seconds for `herdr-app status`. An already-running GUI is reused. On a new workstation:
 
@@ -57,17 +55,18 @@ The installer requires a running Herdr GUI and Neovim 0.10+. Do not switch layou
 ./bootstrap/bootstrap.sh
 # Only if setup was deferred: open the GUI, then finish setup:
 ./bootstrap/herdr-nvim.sh
+./bootstrap/herdr-gitview.sh
 ```
 
-On Linux without `DISPLAY` or `WAYLAND_DISPLAY`, a closed GUI is not launched. If the GUI is missing or does not respond after launch, setup is deferred too. Launch attempts are logged in `<HERDR_APP_HOME>/bootstrap-launch.log`. In these cases, the Neovim step prints the finish command and returns successfully without installing the mod. When it is running, the script backs up `keys.json` and `catppuccin-nvim.json`, selects that layout, invokes the pinned official installer, checks the installed runtime and Neovim version, and checks both mods. Repeating it reapplies the same release and repairs its setup. Existing shortcuts are preserved; upstream reports conflicts instead of overwriting them. With free keys, Files / Cmd-E toggles the tree and Neovim, Cmd-O opens the agent-file picker, and Cmd-Shift-E focuses the tree.
+On Linux without `DISPLAY` or `WAYLAND_DISPLAY`, a closed GUI is not launched. If the GUI is missing or does not respond after launch, setup is deferred too. Launch attempts are logged in `<HERDR_APP_HOME>/bootstrap-launch.log`. In these cases, the Neovim step prints the finish command and returns successfully without installing the mod. When it is running, the script backs up `keys.json` and `dev.json`, selects that layout, invokes the pinned official installer, checks the installed runtime and Neovim version, and checks both mods. Repeating it reapplies the same release and repairs its setup. Existing shortcuts are preserved; upstream reports conflicts instead of overwriting them. With free keys, Files / Cmd-E toggles the tree and Neovim, Cmd-O opens the agent-file picker, and Cmd-Shift-E focuses the tree.
 
 Installer output and mod-check diagnostics, including upstream scheduler/reload warnings, are saved to a private `<HERDR_APP_HOME>/bootstrap-herdr-nvim.*` log. The script prints its path and a concise result; on failure it also prints the captured diagnostics. Logs retain warnings rather than treating them as fixed.
 
-`HERDR_APP_HOME` selects a custom GUI home; otherwise `$XDG_CONFIG_HOME/herdr-app` is used. The original `catppuccin` layout remains available. Running this step alone selects `catppuccin-nvim`; the following Gitview step selects the combined layout. If installation or a runtime/mod check fails, the script restores the previous layout selection when possible and reports the configuration backup. It does not roll back partial upstream installer changes; inspect them before retrying. Third-party mod code runs Neovim, `hc`, Git and local file operations, and can read project files and agent session logs.
+`HERDR_APP_HOME` selects a custom GUI home; otherwise `$XDG_CONFIG_HOME/herdr-app` is used. Run both restore steps on a fresh machine. The Neovim installer supplies a header mod, but `dev` uses Herdr’s native `sheet-pane` header. If installation or a runtime/mod check fails, the script restores the previous layout selection when possible and reports the configuration backup. It does not roll back partial upstream installer changes; inspect them before retrying. Third-party mod code runs Neovim, `hc`, Git and local file operations, and can read project files and agent session logs.
 
 ## Gitview GUI restore
 
-The default bootstrap runs `bootstrap/herdr-gitview.sh` after `herdr-nvim.sh`. It restores [herdr-gitview](https://github.com/ChmaraX/herdr-gitview) **v0.7.0** and selects the tracked `catppuccin-nvim-gitview` layout. Based on Herdr 0.1.21's default layout, it uses the stock sidebar, tab bar, and pane headers with Catppuccin Frappé in dark mode and Latte in light mode. **Files** opens the Neovim tree and **Changes** opens Gitview. If either button is missing, open **Welcome** from the command palette and enable both under **Choose your panels**. The older layouts remain available; `catppuccin-nvim` still uses the custom Neovim pane header. Each desktop tab keeps its own repository and review state. Close and reopen Changes if you want it to use the terminal's current directory.
+The default bootstrap runs `bootstrap/herdr-gitview.sh` after `herdr-nvim.sh`. It restores [herdr-gitview](https://github.com/ChmaraX/herdr-gitview) **v0.7.0** in the same `dev` layout. Each tab keeps its own repository and review state. Close and reopen Changes to use the terminal's current directory.
 
 Gitview uses the same GUI startup, readiness wait, and headless deferral as Neovim. Detailed installer/check output goes to a private `<HERDR_APP_HOME>/bootstrap-herdr-gitview.*` log and is also printed on failure. If setup was deferred, open the GUI, then run:
 
@@ -76,7 +75,7 @@ Gitview uses the same GUI startup, readiness wait, and headless deferral as Neov
 ./bootstrap/herdr-gitview.sh
 ```
 
-Gitview requires the linked combined layout, completed Neovim setup, and `git`, `hc`, `bash`, `curl`, and `jq` on PATH. The script backs up the combined layout and existing keys before selecting it, invokes the pinned official checksum-verifying release installer, validates the installed engine with a read-only Git status of this checkout, and checks all nine mods. Repeating the step reapplies the same release. Failure restores the previous layout selection when possible and reports the backup; it does not roll back partial installer changes.
+Gitview requires the linked `dev` layout, completed Neovim setup, and `git`, `hc`, `bash`, `curl`, and `jq` on PATH. The script backs up `dev.json` and existing keys before selecting it, invokes the pinned official checksum-verifying release installer, validates the installed engine with a read-only Git status of this checkout, and checks all nine mods. Repeating the step reapplies the same release. Failure restores the previous layout selection when possible and reports the backup; it does not roll back partial installer changes.
 
 The tracked layout already contains Gitview's Changes entry, making the installer's atomic layout patch a no-op and preserving its dotfile symlink. Binaries, generated absolute paths in `mods/gitview/config.json`, cached images, review notes, traces, and platform-specific key bindings stay machine-local. No Rust toolchain is needed. Existing shortcuts are kept. With free keys, Cmd-Shift-G toggles Changes and Cmd-G opens Gitview in a tab; Linux uses Ctrl-Alt-Shift-G and Ctrl-Alt-G.
 
@@ -149,11 +148,11 @@ Run `herdr-app` to open the desktop client. It has no prefix: press each shortcu
 | `Cmd-C` / `Cmd-V` | Copy the terminal selection / paste into the terminal |
 | `Cmd-Q` | Quit the GUI; core terminals keep running |
 
-Closing a pane or tab ends its terminals. To select the combined mod layout explicitly, run `herdr-app do layout.switch --name catppuccin-nvim-gitview`. The next two sections cover its editor and Git-review bindings.
+Closing a pane or tab ends its terminals. To select the layout explicitly, run `herdr-app do layout.switch --name dev`. The next two sections cover its editor and Git-review bindings.
 
 ### Neovim keys
 
-Use the `catppuccin-nvim-gitview` layout, or `catppuccin-nvim` for Neovim without Gitview. These are desktop GUI bindings, not Herdr TUI bindings. The `Cmd` shortcuts below are for macOS.
+Use the `dev` layout. These are desktop GUI bindings, not Herdr TUI bindings. The `Cmd` shortcuts below are for macOS.
 
 Neovim's leader is `<Space>`; `<Space>ac` means press Space, then `a`, then `c`.
 
@@ -175,7 +174,7 @@ See [Neovim restore and configuration](#neovim-gui-restore) for setup and recove
 
 ### Gitview keys
 
-Use the `catppuccin-nvim-gitview` layout. Click Changes or use the panel shortcut:
+In `dev`, click **Changes** or use the panel shortcut:
 
 | macOS | Linux | Action |
 | --- | --- | --- |

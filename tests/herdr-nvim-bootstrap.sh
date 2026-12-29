@@ -60,8 +60,11 @@ set -eu
 [ "$1" = --app ] && [ "$2" = --version ] && [ "$3" = v1.3.1 ] && [ "$4" = -- ]
 [ "$5" = --home ] && [ "$6" = "$HERDR_APP_HOME" ]
 [ "$7" = --app-bin ] && [ "$8" = "$TEST_BIN/herdr-app" ]
+# The shared layout already has the tree and keeps Herdr's stock pane header.
+[ "$(jq -r '.. | objects | select(.id? == "files") | .content.mod' "$HERDR_APP_HOME/layouts/dev.json")" = herdr-nvim ]
+[ "$(jq -r '.. | objects | select(.id? == "main") | .content.pane.header.content.mod' "$HERDR_APP_HOME/layouts/dev.json")" = sheet-pane ]
 # Configuration must already be backed up and the intended layout selected.
-[ "$(jq -r .layout "$STATE/layout.json")" = catppuccin-nvim ]
+[ "$(jq -r .layout "$STATE/layout.json")" = dev ]
 find "$HOME/.dotfiles-backups" -name keys.json -print | grep -q .
 [ "${INSTALLER_FAIL:-0}" = 0 ] || exit 42
 for mod in herdr-nvim herdr-nvim-header; do
@@ -106,10 +109,10 @@ fixture() {
   HERDR_APP_HOME="$HOME/.config/herdr-app"
   export HOME STATE CALLS DOWNLOADS HERDR_APP_HOME
   mkdir -p "$HERDR_APP_HOME/layouts" "$STATE"
-  cp "$repository/.config/herdr-app/layouts/catppuccin-nvim.json" "$HERDR_APP_HOME/layouts/"
+  cp "$repository/.config/herdr-app/layouts/dev.json" "$HERDR_APP_HOME/layouts/"
   printf '{"global":{"cmd-o":"user-command"},"terminal":{"cmd-c":"terminal.copy"}}\n' >"$HERDR_APP_HOME/keys.json"
   cp "$HERDR_APP_HOME/keys.json" "$STATE/keys-before.json"
-  printf '{"layout":"catppuccin"}\n' >"$STATE/layout.json"
+  printf '{"layout":"main"}\n' >"$STATE/layout.json"
   printf '{"machine-local":"keep"}\n' >"$HERDR_APP_HOME/shared.json"
   : >"$CALLS"
   : >"$DOWNLOADS"
@@ -130,7 +133,7 @@ run_expect() {
 for platform in macos ubuntu fedora arch omarchy; do
   fixture "$platform"
   TEST_PLATFORM=$platform run_expect 0
-  [ "$(jq -r .layout "$STATE/layout.json")" = catppuccin-nvim ]
+  [ "$(jq -r .layout "$STATE/layout.json")" = dev ]
   [ "$(jq -r '.global["cmd-o"]' "$HERDR_APP_HOME/keys.json")" = user-command ]
   [ "$(jq -r '.global["cmd-e"]' "$HERDR_APP_HOME/keys.json")" = mod.open:herdr-nvim ]
   grep -Fxq "check $HERDR_APP_HOME/mods/herdr-nvim" "$CALLS"
@@ -147,17 +150,15 @@ done
 # Direct mod setup fills missing GUI links without replacing personal settings
 # or touching shell/TUI configuration.
 fixture auto-links
-mkdir -p "$work/.config/herdr-app/layouts" "$work/.config/herdr-app/mods/catppuccin-tabs"
-cp "$repository/.config/herdr-app/layouts/catppuccin-nvim.json" "$work/.config/herdr-app/layouts/"
+mkdir -p "$work/.config/herdr-app/layouts"
+cp "$repository/.config/herdr-app/layouts/dev.json" "$work/.config/herdr-app/layouts/"
 printf '{"source":true}\n' >"$work/.config/herdr-app/settings.json"
 cp "$work/.config/herdr-app/settings.json" "$work/.config/herdr-app/settings.macos.json"
-printf '// portable tab mod\n' >"$work/.config/herdr-app/mods/catppuccin-tabs/main.js"
 printf '{"personal":true}\n' >"$HERDR_APP_HOME/settings.json"
 printf 'keep my shell\n' >"$HOME/.zshrc"
-rm "$HERDR_APP_HOME/layouts/catppuccin-nvim.json"
+rm "$HERDR_APP_HOME/layouts/dev.json"
 run_expect 0
-[ -L "$HERDR_APP_HOME/layouts/catppuccin-nvim.json" ]
-[ -L "$HERDR_APP_HOME/mods/catppuccin-tabs" ]
+[ -L "$HERDR_APP_HOME/layouts/dev.json" ]
 grep -Fxq '{"personal":true}' "$HERDR_APP_HOME/settings.json"
 grep -Fxq 'keep my shell' "$HOME/.zshrc"
 [ ! -e "$HOME/.config/herdr" ]
@@ -173,7 +174,7 @@ chmod +x "$TEST_BIN/mktemp"
 run_expect 1
 rm "$TEST_BIN/mktemp"
 grep -Fq 'fixture log creation failure' "$work/error"
-[ "$(jq -r .layout "$STATE/layout.json")" = catppuccin ]
+[ "$(jq -r .layout "$STATE/layout.json")" = main ]
 [ ! -s "$DOWNLOADS" ]
 
 fixture private-log
@@ -209,7 +210,7 @@ for platform in macos ubuntu fedora arch omarchy; do
   [ "$(cat "$STATE/started")" = "$HERDR_APP_HOME" ]
   [ -s "$STATE/sleeps" ]
   [ -s "$DOWNLOADS" ]
-  [ "$(jq -r .layout "$STATE/layout.json")" = catppuccin-nvim ]
+  [ "$(jq -r .layout "$STATE/layout.json")" = dev ]
   [ -n "$(find "$HERDR_APP_HOME/bootstrap-launch.log" -perm 0600 -print)" ]
 done
 fixture wayland
@@ -248,19 +249,19 @@ for problem in invalid-status missing-layout backup-failure; do
   fixture "$problem"
   case $problem in
     invalid-status) export INVALID_STATUS=1 ;;
-    missing-layout) rm "$HERDR_APP_HOME/layouts/catppuccin-nvim.json" ;;
+    missing-layout) rm "$HERDR_APP_HOME/layouts/dev.json" ;;
     backup-failure) printf 'not a directory\n' >"$HOME/.dotfiles-backups" ;;
   esac
   run_expect 1
   [ ! -s "$DOWNLOADS" ]
-  [ "$(jq -r .layout "$STATE/layout.json")" = catppuccin ]
+  [ "$(jq -r .layout "$STATE/layout.json")" = main ]
 done
 
 for failure in CURL_FAIL INSTALLER_FAIL CHECK_FAIL RUNTIME_FAIL; do
   fixture "$failure"
   export "$failure=1"
   run_expect 1
-  [ "$(jq -r .layout "$STATE/layout.json")" = catppuccin ]
+  [ "$(jq -r .layout "$STATE/layout.json")" = main ]
   grep -Fq 'inspect partial installer changes' "$work/error"
   if [ "$failure" = CHECK_FAIL ]; then grep -Fq 'WARN fixture: a reload stranded script tasks' "$work/error"; fi
   snapshot=$(find "$HOME/.dotfiles-backups" -name keys.json -print)

@@ -6,14 +6,14 @@ BOOTSTRAP_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 # shellcheck source=lib.sh
 . "$BOOTSTRAP_DIR/lib.sh"
 
-# Restore the reviewed release used by the combined portable layout.
+# Restore the reviewed release used by the portable dev layout.
 HERDR_GITVIEW_VERSION=v0.7.0
 
 usage() {
   printf '%s\n' \
     'Usage: herdr-gitview.sh' \
     '' \
-    'Restore herdr-gitview and select the portable catppuccin-nvim-gitview layout.' \
+    'Restore herdr-gitview and select the portable dev layout.' \
     'Requires completed bootstrap/herdr-nvim.sh setup; fills missing GUI links.' \
     'Opens the installed GUI if needed and waits up to 30 seconds.' \
     'Headless Linux and unavailable GUIs defer setup with finish commands.' \
@@ -46,12 +46,12 @@ main() {
   for herdr_gitview_command in curl jq git bash hc; do
     require_command "$herdr_gitview_command"
   done
-  if [ ! -f "$HERDR_APP_HOME/layouts/catppuccin-nvim-gitview.json" ]; then
+  if [ ! -f "$HERDR_APP_HOME/layouts/dev.json" ]; then
     info 'Preparing missing Herdr GUI configuration links'
     link_herdr_app_config missing
   fi
-  [ -f "$HERDR_APP_HOME/layouts/catppuccin-nvim-gitview.json" ] ||
-    fail "catppuccin-nvim-gitview layout is unavailable; inspect $DOTFILES_DIR/.config/herdr-app and $HERDR_APP_HOME"
+  [ -f "$HERDR_APP_HOME/layouts/dev.json" ] ||
+    fail "dev layout is unavailable; inspect $DOTFILES_DIR/.config/herdr-app and $HERDR_APP_HOME"
   if ! herdr_app_ready; then
     defer_setup
     return
@@ -63,15 +63,15 @@ main() {
   herdr_gitview_previous=$(printf '%s\n' "$HERDR_APP_STATUS" | jq -er '.layout | strings | select(length > 0)') ||
     fail 'Herdr GUI status does not name the active layout'
 
-  backup_copy "$HERDR_APP_HOME/layouts/catppuccin-nvim-gitview.json"
+  backup_copy "$HERDR_APP_HOME/layouts/dev.json"
   if [ -f "$HERDR_APP_HOME/keys.json" ]; then
     backup_copy "$HERDR_APP_HOME/keys.json"
   fi
   printf 'Herdr gitview setup backup: %s\n' "$BACKUP_DIR"
   herdr_gitview_log=$(mktemp "$HERDR_APP_HOME/bootstrap-herdr-gitview.XXXXXX")
   printf 'Herdr gitview setup log: %s\n' "$herdr_gitview_log"
-  if [ "$herdr_gitview_previous" != catppuccin-nvim-gitview ]; then
-    herdr-app 'do' layout.switch --name catppuccin-nvim-gitview
+  if [ "$herdr_gitview_previous" != dev ]; then
+    herdr-app 'do' layout.switch --name dev
   fi
 
   info "Restoring herdr-gitview $HERDR_GITVIEW_VERSION"
@@ -96,10 +96,10 @@ main() {
       done
     )
   } >"$herdr_gitview_log" 2>&1; then
-    info "Restored herdr-gitview $HERDR_GITVIEW_VERSION in catppuccin-nvim-gitview (Changes / Cmd-Shift-G, Cmd-G; D for DiffBandit)"
+    info "Restored herdr-gitview $HERDR_GITVIEW_VERSION in dev (Changes / Cmd-Shift-G, Cmd-G; D for DiffBandit)"
   else
     cat "$herdr_gitview_log" >&2
-    if [ "$herdr_gitview_previous" != catppuccin-nvim-gitview ]; then
+    if [ "$herdr_gitview_previous" != dev ]; then
       herdr-app 'do' layout.switch --name "$herdr_gitview_previous" || warn 'could not restore the previous GUI layout selection'
     fi
     fail "herdr-gitview setup failed; inspect partial installer changes and the backup in $BACKUP_DIR before retrying; full log: $herdr_gitview_log"

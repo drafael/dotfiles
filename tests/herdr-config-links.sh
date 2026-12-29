@@ -10,15 +10,11 @@ cp "$repository/bootstrap/lib.sh" "$repository/bootstrap/packages.sh" "$work/rep
 cp "$repository/.config/herdr/config.toml" "$repository/.config/herdr/.gitignore" "$work/repository/.config/herdr/"
 printf 'ordinary configuration\n' >"$work/repository/.config/ordinary/config"
 app_source="$work/repository/.config/herdr-app"
-mkdir -p "$app_source/layouts" "$app_source/themes" "$app_source/mods/catppuccin-tabs" "$app_source/mods/catppuccin-agents"
-cp "$repository/.config/herdr-app/mods/catppuccin-agents/main.js" "$repository/.config/herdr-app/mods/catppuccin-agents/mod.json" \
-  "$app_source/mods/catppuccin-agents/"
+mkdir -p "$app_source/layouts" "$app_source/themes"
 cp "$repository/.config/herdr-app/settings.json" "$repository/.config/herdr-app/settings.macos.json" \
   "$repository/.config/herdr-app/.gitignore" "$app_source/"
-cp "$repository/.config/herdr-app/layouts/catppuccin.json" "$repository/.config/herdr-app/layouts/catppuccin-nvim.json" \
-  "$repository/.config/herdr-app/layouts/catppuccin-nvim-gitview.json" "$app_source/layouts/"
-cp "$repository/.config/herdr-app/themes/catppuccin-frappe.json" "$app_source/themes/"
-printf '// personal mod fixture\n' >"$app_source/mods/catppuccin-tabs/main.js"
+cp "$repository/.config/herdr-app/layouts/dev.json" "$app_source/layouts/"
+cp "$repository/.config/herdr-app/themes/"catppuccin-*.json "$app_source/themes/"
 sed '$d' "$repository/bootstrap/link-dotfiles.sh" >"$work/repository/bootstrap/link-dotfiles.sh"
 cat >>"$work/repository/bootstrap/link-dotfiles.sh" <<'EOF'
 bootstrap_init() { PLATFORM=${TEST_PLATFORM:-macos}; }
@@ -62,7 +58,7 @@ assert_link() {
     [ -d "$app_home${directory:+/$directory}" ]
     [ ! -L "$app_home${directory:+/$directory}" ]
   done
-  for relative in settings.json layouts/catppuccin.json layouts/catppuccin-nvim.json layouts/catppuccin-nvim-gitview.json themes/catppuccin-frappe.json mods/catppuccin-agents mods/catppuccin-tabs; do
+  for relative in settings.json layouts/dev.json themes/catppuccin-latte.json themes/catppuccin-frappe.json themes/catppuccin-macchiato.json themes/catppuccin-mocha.json; do
     [ -L "$app_home/$relative" ]
     expected_source="$app_source/$relative"
     if [ "$relative" = settings.json ] && [ "$TEST_PLATFORM" = macos ]; then
@@ -237,6 +233,10 @@ printf 'local machines\n' >"$app_home/machines.json"
 printf 'local click state\n' >"$app_home/layouts/.state/catppuccin.json"
 printf 'shipped mod\n' >"$app_home/mods/shipped/main.js"
 printf 'old personal mod\n' >"$app_home/mods/catppuccin-tabs/main.js"
+# Retire this checkout's stale links, never a foreign link or a local clone.
+ln -s "$app_source/layouts/catppuccin-nvim-gitview.json" "$app_home/layouts/catppuccin-nvim-gitview.json"
+ln -s "$app_source/mods/catppuccin-agents" "$app_home/mods/catppuccin-agents"
+ln -s "$HOME/personal.json" "$app_home/layouts/catppuccin.json"
 printf '{"theme":"graphite"}\n' >"$app_home/settings.json"
 run_bootstrap
 assert_link
@@ -249,8 +249,12 @@ grep -Fxq 'local click state' "$app_home/layouts/.state/catppuccin.json"
 grep -Fxq 'shipped mod' "$app_home/mods/shipped/main.js"
 backup=$(find "$HOME/.dotfiles-backups" -name settings.json -print)
 grep -Fq graphite "$backup"
-backup=$(find "$HOME/.dotfiles-backups" -path '*/catppuccin-tabs/main.js' -print)
-grep -Fxq 'old personal mod' "$backup"
+grep -Fxq 'old personal mod' "$app_home/mods/catppuccin-tabs/main.js"
+[ "$(readlink "$app_home/layouts/catppuccin.json")" = "$HOME/personal.json" ]
+for relative in layouts/catppuccin-nvim-gitview.json mods/catppuccin-agents; do
+  [ ! -L "$app_home/$relative" ]
+  [ "$(readlink "$(dirname "$backup")/$relative")" = "$app_source/$relative" ]
+done
 run_bootstrap
 [ "$(find "$HOME/.dotfiles-backups" -name settings.json | wc -l | tr -d ' ')" = 1 ]
 
@@ -286,10 +290,10 @@ for path in config.toml .gitignore; do
     exit 1
   fi
 done
-for path in view.json shared.json machines.json windows.json installed.json bootstrap-launch.log herdr-app.sock AGENTS.md layouts/.state/catppuccin.json layouts/workstation.json themes/catppuccin-local.json mods/catppuccin-local/main.js mods/catppuccin-tabs/gpui-kit.d.ts mods/catppuccin-tabs/jsconfig.json mods/gitview/bin/herdr-gitview mods/gitview/config.json mods/gitview-diff/.cache/image.png; do
+for path in view.json shared.json machines.json windows.json installed.json bootstrap-launch.log herdr-app.sock AGENTS.md layouts/.state/catppuccin.json layouts/workstation.json themes/catppuccin-local.json mods/catppuccin-local/main.js layouts/catppuccin.json mods/catppuccin-tabs/main.js mods/gitview/bin/herdr-gitview mods/gitview/config.json mods/gitview-diff/.cache/image.png; do
   git -C "$work/repository" check-ignore --no-index -q ".config/herdr-app/$path"
 done
-for path in settings.json settings.macos.json layouts/catppuccin.json layouts/catppuccin-nvim.json layouts/catppuccin-nvim-gitview.json themes/catppuccin-frappe.json mods/catppuccin-agents/main.js mods/catppuccin-tabs/main.js; do
+for path in settings.json settings.macos.json layouts/dev.json themes/catppuccin-frappe.json; do
   if git -C "$work/repository" check-ignore --no-index -q ".config/herdr-app/$path"; then
     printf 'portable GUI source unexpectedly ignored: %s\n' "$path" >&2
     exit 1
@@ -325,43 +329,17 @@ assert macos_settings == {
     **settings,
     'layouts': {
         'main': {'pane_gaps': 'off'},
-        'catppuccin-nvim-gitview': {'sidebar_button': 'hide'},
+        'dev': {'sidebar_button': 'hide'},
     },
 }, 'macOS Herdr settings differ from the shared settings and expected overrides'
-layout = json.loads((root / 'layouts/catppuccin.json').read_text())
-assert layout['theme']['dark'] == 'catppuccin-frappe'
-nodes = [layout]
-while nodes:
-    node = nodes.pop()
-    if node.get('id') == 'tabs':
-        assert node['content']['mod'] == 'catppuccin-tabs'
-        assert node['content']['props']['panels'] == ['files', 'changes']
-        break
-    nodes.extend(node.get('children', []))
-else:
-    raise AssertionError('Catppuccin layout is missing its tab bar')
-nvim_layout = json.loads((root / 'layouts/catppuccin-nvim.json').read_text())
-nodes = [nvim_layout]
-mods = []
-while nodes:
-    node = nodes.pop()
-    content = node.get('content', {})
-    mods.append(content.get('mod'))
-    if node.get('id') == 'tabs':
-        assert content['props']['panels'] == ['files', 'changes']
-    if content.get('tab'):
-        assert content['pane']['header']['content']['mod'] == 'herdr-nvim-header'
-    nodes.extend(node.get('children', []))
-assert 'herdr-nvim' in mods
-assert any(node['content']['props']['role'] == 'sync' for node in nvim_layout['floating'])
-# Keep stock chrome while routing the stock panel buttons to the custom mods.
-combined = json.loads((root / 'layouts/catppuccin-nvim-gitview.json').read_text())
-assert combined['cloned_from'] == {'name': 'main', 'version': '0.1.21'}
-assert combined['theme'] == {'light': 'catppuccin-latte', 'dark': 'catppuccin-frappe'}
-assert combined['options']['pane_gaps']['default'] == 'off'
-assert combined['floating'] == nvim_layout['floating']
+# Keep stock chrome while routing the panel buttons to Neovim and Gitview.
+layout = json.loads((root / 'layouts/dev.json').read_text())
+assert layout['cloned_from'] == {'name': 'main', 'version': '0.1.21'}
+assert layout['theme'] == {'light': 'catppuccin-latte', 'dark': 'catppuccin-frappe'}
+assert layout['options']['pane_gaps']['default'] == 'off'
+assert any(node['content'] == {'mod': 'herdr-nvim', 'props': {'role': 'sync'}} for node in layout['floating'])
 by_id = {}
-nodes = [combined]
+nodes = [layout]
 while nodes:
     node = nodes.pop()
     by_id[node['id']] = node

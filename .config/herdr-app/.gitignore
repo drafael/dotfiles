@@ -1,4 +1,4 @@
-# Only portable preferences and personal Catppuccin layouts belong here.
+# Track only portable preferences, the dev layout and Catppuccin themes.
 /*
 !/.gitignore
 !/LICENSE
@@ -7,25 +7,10 @@
 !/settings.macos.json
 !/layouts/
 !/themes/
-!/mods/
 /layouts/*
-!/layouts/catppuccin.json
-!/layouts/catppuccin-nvim.json
-!/layouts/catppuccin-nvim-gitview.json
-!/layouts/catppuccin.svg
+!/layouts/dev.json
 /themes/*
 !/themes/catppuccin-latte.json
 !/themes/catppuccin-frappe.json
 !/themes/catppuccin-macchiato.json
 !/themes/catppuccin-mocha.json
-/mods/*
-!/mods/catppuccin-agents/
-!/mods/catppuccin-changes/
-!/mods/catppuccin-chrome/
-!/mods/catppuccin-files/
-!/mods/catppuccin-status/
-!/mods/catppuccin-tabs/
-# Herdr generates these in mod folders.
-**/*.d.ts
-**/jsconfig.json
-**/*.error

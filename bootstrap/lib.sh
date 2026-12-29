@@ -80,10 +80,7 @@ link_herdr_app_config() {
     settings.json \
     themes/catppuccin-latte.json themes/catppuccin-frappe.json \
     themes/catppuccin-macchiato.json themes/catppuccin-mocha.json \
-    mods/catppuccin-agents mods/catppuccin-changes mods/catppuccin-chrome \
-    mods/catppuccin-files mods/catppuccin-status mods/catppuccin-tabs \
-    layouts/catppuccin.json layouts/catppuccin-nvim.json \
-    layouts/catppuccin-nvim-gitview.json layouts/catppuccin.svg; do
+    layouts/dev.json; do
     herdr_app_source="$DOTFILES_DIR/.config/herdr-app/$herdr_app_entry"
     if [ "$herdr_app_entry" = settings.json ] && [ "$PLATFORM" = macos ]; then
       herdr_app_source="$DOTFILES_DIR/.config/herdr-app/settings.macos.json"
@@ -95,6 +92,19 @@ link_herdr_app_config() {
       continue
     fi
     link_path_resolved "$herdr_app_source" "$herdr_app_dir/$herdr_app_entry"
+  done
+
+  # Retire only links installed by this checkout, including dangling ones.
+  # Leave local copies, foreign links and Herdr's layout state alone.
+  for herdr_app_entry in \
+    layouts/catppuccin.json layouts/catppuccin.svg \
+    layouts/catppuccin-nvim.json layouts/catppuccin-nvim-gitview.json \
+    mods/catppuccin-agents mods/catppuccin-changes mods/catppuccin-chrome \
+    mods/catppuccin-files mods/catppuccin-status mods/catppuccin-tabs; do
+    herdr_app_path="$herdr_app_dir/$herdr_app_entry"
+    if [ -L "$herdr_app_path" ] && [ "$(readlink "$herdr_app_path")" = "$DOTFILES_DIR/.config/herdr-app/$herdr_app_entry" ]; then
+      backup_path "$herdr_app_path"
+    fi
   done
 }
 

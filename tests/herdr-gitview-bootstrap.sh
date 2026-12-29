@@ -65,12 +65,12 @@ set -eu
 [ "$#" -eq 3 ]
 [ "$1" = --app ] && [ "$2" = --version ] && [ "$3" = v0.7.0 ]
 [ "$HERDR_APP_BIN" = "$TEST_BIN/herdr-app" ]
-[ "$(jq -r .layout "$STATE/layout.json")" = catppuccin-nvim-gitview ]
-find "$HOME/.dotfiles-backups" -name catppuccin-nvim-gitview.json -print | grep -q .
+[ "$(jq -r .layout "$STATE/layout.json")" = dev ]
+find "$HOME/.dotfiles-backups" -name dev.json -print | grep -q .
 [ "${INSTALLER_FAIL:-0}" = 0 ] || exit 42
 # Match upstream's layout patch contract: an already-patched Changes slot is
 # untouched. This is important because atomic replacement would break its link.
-[ "$(jq -r '.. | objects | select(.id? == "changes") | .content.mod' "$HERDR_APP_HOME/layouts/catppuccin-nvim-gitview.json")" = gitview ]
+[ "$(jq -r '.. | objects | select(.id? == "changes") | .content.mod' "$HERDR_APP_HOME/layouts/dev.json")" = gitview ]
 for mod in gitview gitview-agents gitview-ask gitview-diff gitview-keys gitview-mark gitview-sidebar gitview-tab gitview-tracing; do
   mkdir -p "$HERDR_APP_HOME/mods/$mod"
   printf '// installed fixture\n' >"$HERDR_APP_HOME/mods/$mod/main.js"
@@ -97,7 +97,7 @@ row.child(
 JS
 cat >"$HERDR_APP_HOME/mods/gitview-diff/engine.js" <<'JS'
 export async function gv(args) {
-  return exec("/usr/bin/env", [...hostEnv(cfg), cfg.bin, "json", ...args]);
+  const r = await exec(cfg.bin, ["json", ...traceArgs(), ...args]);
 }
 JS
 mkdir -p "$HERDR_APP_HOME/mods/gitview/bin"
@@ -139,14 +139,14 @@ fixture() {
   HERDR_APP_HOME="$HOME/.config/herdr-app"
   export HOME STATE CALLS DOWNLOADS HERDR_APP_HOME
   mkdir -p "$HERDR_APP_HOME/layouts" "$STATE" "$HERDR_APP_HOME/mods/herdr-nvim/bin" "$HERDR_APP_HOME/mods/herdr-nvim-header"
-  cp "$repository/.config/herdr-app/layouts/catppuccin-nvim-gitview.json" "$STATE/source-layout.json"
-  ln -s "$STATE/source-layout.json" "$HERDR_APP_HOME/layouts/catppuccin-nvim-gitview.json"
+  cp "$repository/.config/herdr-app/layouts/dev.json" "$STATE/source-layout.json"
+  ln -s "$STATE/source-layout.json" "$HERDR_APP_HOME/layouts/dev.json"
   printf '#!/bin/sh\nexit 0\n' >"$HERDR_APP_HOME/mods/herdr-nvim/bin/herdr-nvim"
   chmod +x "$HERDR_APP_HOME/mods/herdr-nvim/bin/herdr-nvim"
   printf '// existing Neovim header\n' >"$HERDR_APP_HOME/mods/herdr-nvim-header/main.js"
   printf '{"global":{"cmd-o":"user-command","cmd-e":"mod.open:herdr-nvim"},"terminal":{"cmd-c":"terminal.copy"}}\n' >"$HERDR_APP_HOME/keys.json"
   cp "$HERDR_APP_HOME/keys.json" "$STATE/keys-before.json"
-  printf '{"layout":"catppuccin-nvim"}\n' >"$STATE/layout.json"
+  printf '{"layout":"main"}\n' >"$STATE/layout.json"
   printf '{"machine-local":"keep"}\n' >"$HERDR_APP_HOME/shared.json"
   : >"$CALLS"
   : >"$DOWNLOADS"
@@ -167,7 +167,7 @@ run_expect() {
 for platform in macos ubuntu fedora arch omarchy; do
   fixture "$platform"
   TEST_PLATFORM=$platform run_expect 0
-  [ "$(jq -r .layout "$STATE/layout.json")" = catppuccin-nvim-gitview ]
+  [ "$(jq -r .layout "$STATE/layout.json")" = dev ]
   [ "$(jq -r '.global["cmd-o"]' "$HERDR_APP_HOME/keys.json")" = user-command ]
   [ "$(jq -r '.global["cmd-e"]' "$HERDR_APP_HOME/keys.json")" = mod.open:herdr-nvim ]
   [ "$(jq -r '.global["cmd-g"]' "$HERDR_APP_HOME/keys.json")" = mod.open:gitview-tab ]
@@ -178,16 +178,16 @@ for platform in macos ubuntu fedora arch omarchy; do
   done
   snapshot=$(find "$HOME/.dotfiles-backups" -name keys.json -print)
   cmp "$snapshot" "$STATE/keys-before.json"
-  snapshot=$(find "$HOME/.dotfiles-backups" -name catppuccin-nvim-gitview.json -print)
+  snapshot=$(find "$HOME/.dotfiles-backups" -name dev.json -print)
   cmp "$snapshot" "$STATE/source-layout.json"
   run_expect 0
-  [ "$(readlink "$HERDR_APP_HOME/layouts/catppuccin-nvim-gitview.json")" = "$STATE/source-layout.json" ]
+  [ "$(readlink "$HERDR_APP_HOME/layouts/dev.json")" = "$STATE/source-layout.json" ]
   sh "$work/bootstrap/herdr-diffbandit/install.sh"
   [ "$(grep -Fc 'MODES.files.keys.push(diffBandit)' "$HERDR_APP_HOME/mods/gitview/modes.js")" = 1 ]
   [ "$(grep -Fc 'KEYS.unshift(diffBandit)' "$HERDR_APP_HOME/mods/gitview-diff/main.js")" = 1 ]
   grep -Fq 'setShared("gitview.previewOff", ["markdown", "html"])' "$HERDR_APP_HOME/mods/gitview-diff/main.js"
   grep -Fq 'diff = await previewDiff(this, args)' "$HERDR_APP_HOME/mods/gitview-diff/main.js"
-  grep -Fq '...hostEnv(cfg), ...prefix, cfg.bin' "$HERDR_APP_HOME/mods/gitview-diff/engine.js"
+  grep -Fq 'exec("/usr/bin/env", [...prefix, cfg.bin, "json", ...traceArgs(), ...args])' "$HERDR_APP_HOME/mods/gitview-diff/engine.js"
   grep -Fq 'this.diff.scrollCols ?? diffs.widestColumns' "$HERDR_APP_HOME/mods/gitview-diff/main.js"
   [ "$(grep -Fc 'row.gutter ? bands(' "$HERDR_APP_HOME/mods/gitview-diff/diffview.js")" = 1 ]
   cmp "$repository/bootstrap/herdr-diffbandit/bands.js" "$HERDR_APP_HOME/mods/gitview-diff/bands.js"
@@ -198,20 +198,27 @@ for platform in macos ubuntu fedora arch omarchy; do
   [ "$(grep -Fxc launch "$CALLS")" = 0 ]
 done
 
+# Older engines still need their explicit host environment.
+cat >"$HERDR_APP_HOME/mods/gitview-diff/engine.js" <<'JS'
+export async function gv(args) {
+  return exec("/usr/bin/env", [...hostEnv(cfg), cfg.bin, "json", ...args]);
+}
+JS
+sh "$work/bootstrap/herdr-diffbandit/install.sh"
+grep -Fq '...hostEnv(cfg), ...prefix, cfg.bin' "$HERDR_APP_HOME/mods/gitview-diff/engine.js"
+
 # Direct mod setup fills missing GUI links without replacing personal settings
 # or touching shell/TUI configuration.
 fixture auto-links
-mkdir -p "$work/.config/herdr-app/layouts" "$work/.config/herdr-app/mods/catppuccin-tabs"
-cp "$repository/.config/herdr-app/layouts/catppuccin-nvim-gitview.json" "$work/.config/herdr-app/layouts/"
+mkdir -p "$work/.config/herdr-app/layouts"
+cp "$repository/.config/herdr-app/layouts/dev.json" "$work/.config/herdr-app/layouts/"
 printf '{"source":true}\n' >"$work/.config/herdr-app/settings.json"
 cp "$work/.config/herdr-app/settings.json" "$work/.config/herdr-app/settings.macos.json"
-printf '// portable tab mod\n' >"$work/.config/herdr-app/mods/catppuccin-tabs/main.js"
 printf '{"personal":true}\n' >"$HERDR_APP_HOME/settings.json"
 printf 'keep my shell\n' >"$HOME/.zshrc"
-rm "$HERDR_APP_HOME/layouts/catppuccin-nvim-gitview.json"
+rm "$HERDR_APP_HOME/layouts/dev.json"
 run_expect 0
-[ -L "$HERDR_APP_HOME/layouts/catppuccin-nvim-gitview.json" ]
-[ -L "$HERDR_APP_HOME/mods/catppuccin-tabs" ]
+[ -L "$HERDR_APP_HOME/layouts/dev.json" ]
 grep -Fxq '{"personal":true}' "$HERDR_APP_HOME/settings.json"
 grep -Fxq 'keep my shell' "$HOME/.zshrc"
 [ ! -e "$HOME/.config/herdr" ]
@@ -227,7 +234,7 @@ chmod +x "$TEST_BIN/mktemp"
 run_expect 1
 rm "$TEST_BIN/mktemp"
 grep -Fq 'fixture log creation failure' "$work/error"
-[ "$(jq -r .layout "$STATE/layout.json")" = catppuccin-nvim ]
+[ "$(jq -r .layout "$STATE/layout.json")" = main ]
 [ ! -s "$DOWNLOADS" ]
 
 fixture private-log
@@ -308,20 +315,20 @@ for problem in invalid-status missing-layout missing-nvim missing-nvim-header ba
   fixture "$problem"
   case $problem in
     invalid-status) export INVALID_STATUS=1 ;;
-    missing-layout) rm "$HERDR_APP_HOME/layouts/catppuccin-nvim-gitview.json" ;;
+    missing-layout) rm "$HERDR_APP_HOME/layouts/dev.json" ;;
     missing-nvim) rm "$HERDR_APP_HOME/mods/herdr-nvim/bin/herdr-nvim" ;;
     missing-nvim-header) rm "$HERDR_APP_HOME/mods/herdr-nvim-header/main.js" ;;
     backup-failure) printf 'not a directory\n' >"$HOME/.dotfiles-backups" ;;
   esac
   run_expect 1
   [ ! -s "$DOWNLOADS" ]
-  [ "$(jq -r .layout "$STATE/layout.json")" = catppuccin-nvim ]
+  [ "$(jq -r .layout "$STATE/layout.json")" = main ]
 done
 for failure in CURL_FAIL INSTALLER_FAIL RUNTIME_FAIL JSON_ERROR BAD_STATUS; do
   fixture "$failure"
   export "$failure=1"
   run_expect 1
-  [ "$(jq -r .layout "$STATE/layout.json")" = catppuccin-nvim ]
+  [ "$(jq -r .layout "$STATE/layout.json")" = main ]
   grep -Fq 'inspect partial installer changes' "$work/error"
   snapshot=$(find "$HOME/.dotfiles-backups" -name keys.json -print)
   cmp "$snapshot" "$STATE/keys-before.json"
@@ -330,7 +337,7 @@ for mod in gitview gitview-agents gitview-ask gitview-diff gitview-keys gitview-
   fixture "check-$mod"
   CHECK_FAIL=$mod run_expect 1
   grep -Fq 'WARN fixture: a reload stranded script tasks' "$work/error"
-  [ "$(jq -r .layout "$STATE/layout.json")" = catppuccin-nvim ]
+  [ "$(jq -r .layout "$STATE/layout.json")" = main ]
 done
 fixture help
 run_expect 0 --help

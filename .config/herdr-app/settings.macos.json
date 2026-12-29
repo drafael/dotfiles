@@ -3,7 +3,7 @@
     "main": {
       "pane_gaps": "off"
     },
-    "catppuccin-nvim-gitview": {
+    "dev": {
       "sidebar_button": "hide"
     }
   },

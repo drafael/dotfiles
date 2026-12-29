@@ -51,7 +51,7 @@ The default bootstrap scripts install:
 - 1Password desktop app and CLI (`op`); pass `--onepassword-cli-only` on headless Linux
 - Claude Code, Codex, OpenCode, and Pi outside Omarchy
 - Herdr TUI and Herdr GUI (`herdr-app`) through Homebrew on macOS or their official installers on Linux
-- Catppuccin GUI layouts with herdr-nvim and herdr-gitview; bootstrap starts the installed GUI when needed, except on headless Linux
+- Herdr `dev` layout with Catppuccin themes, herdr-nvim and herdr-gitview; bootstrap starts the installed GUI when needed, except on headless Linux
 - RevDiff plus its Claude Code, Codex, OpenCode, and Pi integrations, including automatic plan review where supported
 
 The bootstrap scripts can be run independently by category:
@@ -65,8 +65,8 @@ The bootstrap scripts can be run independently by category:
 | `terminal-tools.sh` | Neovim and the platform terminal |
 | `coding-agents.sh` | Claude Code, Codex, OpenCode, Pi, Herdr TUI and GUI, RevDiff integrations, and shared harness configuration |
 | `link-dotfiles.sh` | Repository configuration links and shell integration |
-| `herdr-nvim.sh` | Start the installed GUI if needed, restore the pinned Neovim mod, and select `catppuccin-nvim` |
-| `herdr-gitview.sh` | Restore pinned Gitview after Neovim setup and select `catppuccin-nvim-gitview` |
+| `herdr-nvim.sh` | Start the installed GUI if needed, restore the pinned Neovim mod, and select `dev` |
+| `herdr-gitview.sh` | Restore pinned Gitview after Neovim setup and select `dev` |
 | `verify.sh` | Read-only installed-version summary |
 | `containers.sh` | Optional Docker- or Podman-based runtime and local Kubernetes tools |
 | `gui-editors.sh` | Optional IntelliJ IDEA, VS Code, Cursor, and Zed installation |
@@ -79,7 +79,7 @@ Run a category from the repository root when only that part of the workstation n
 ./bootstrap/link-dotfiles.sh
 ```
 
-The default bootstrap restores Neovim, then Gitview, and selects `catppuccin-nvim-gitview`. See the [Herdr guide](share/HERDR.md) for GUI auto-start, headless deferral, and manual restore.
+The default bootstrap restores Neovim, then Gitview, and selects `dev`. See the [Herdr guide](share/HERDR.md) for GUI auto-start, headless deferral, and manual restore.
 
 The [CI workflow for the bootstrap scripts](.github/workflows/bootstrap.yml) checks POSIX shell syntax and non-installing `--help` paths on Ubuntu and macOS, runs ShellCheck on Ubuntu, and checks Fedora detection and package names in a Fedora container. It does not run a privileged workstation install or exercise Arch and Omarchy at runtime.
 
@@ -186,7 +186,7 @@ Run `herdr` to launch or reattach. **Prefix = Ctrl-Space or Ctrl-B**: press and 
 
 ### Herdr desktop GUI
 
-Run `herdr-app`. These are **macOS defaults**, pressed directly without a prefix; local bindings may differ. Use `catppuccin-nvim-gitview` for the editor and Git-review keys below.
+Run `herdr-app`. These are **macOS defaults**, pressed directly without a prefix; local bindings may differ. Use `dev` for the editor and Git-review keys below.
 
 | Binding | Action |
 | --- | --- |
