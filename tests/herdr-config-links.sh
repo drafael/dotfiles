@@ -325,8 +325,12 @@ for key in ('font_weight', 'font_weight_bold'):
 font_size = macos_settings.pop('font_size', None)
 assert font_size is None or type(font_size) in (int, float), 'font_size must be a number or null'
 assert type(macos_settings.pop('terminal_rtl', False)) is bool, 'terminal_rtl must be a boolean'
+# Herdr writes the macOS display zoom as a floating-point scale factor.
+zoom = macos_settings['zoom']
+assert type(zoom) in (int, float) and zoom > 0, 'zoom must be a positive number'
 assert macos_settings == {
     **settings,
+    'zoom': zoom,
     'layouts': {
         'main': {'pane_gaps': 'off'},
         'dev': {'sidebar_button': 'hide'},
