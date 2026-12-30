@@ -191,6 +191,13 @@ provision_harness() {
   fi
 }
 
+upgrade_opencode() {
+  opencode upgrade "$@" || fail "OpenCode migration failed; backup: $opencode_migration_backup"
+  hash -r 2>/dev/null || true
+  # V1 can exit zero after an installation failure. Check the active command.
+  opencode_version=$(opencode --version) || fail "OpenCode is unavailable after migration; backup: $opencode_migration_backup"
+}
+
 install_agents() {
   if ! command -v herdr >/dev/null 2>&1; then
     case $PLATFORM in
@@ -241,9 +248,8 @@ install_agents() {
   case $opencode_version in
     2.*|v2.*|opencode\ 2.*|opencode\ v2.*) ;;
     1.*|v1.*|opencode\ 1.*|opencode\ v1.*)
-      if ! opencode upgrade --help 2>&1 | grep -q -- '--major'; then
-        fail 'this OpenCode V1 lacks upgrade --major; update it with its installation owner, then rerun bootstrap'
-      fi
+      opencode_upgrade_help=$(opencode upgrade --help 2>&1) || opencode_upgrade_help=''
+      [ -n "$opencode_upgrade_help" ] || fail 'cannot inspect OpenCode upgrade options'
       create_backup_dir
       opencode_migration_backup=$(mktemp -d "$BACKUP_DIR/opencode-v1.XXXXXX")
       opencode_config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
@@ -262,12 +268,22 @@ install_agents() {
       printf '%s\n' "$opencode_version" >"$opencode_migration_backup/version.txt"
       printf 'OpenCode V1 migration backup: %s\n' "$opencode_migration_backup"
       info 'Migrating OpenCode V1 to V2 using its existing installation owner'
-      # OpenCode handles the npm package/formula rename and attempts to restore
-      # V1 if installation fails. Do not add a second package-manager adapter.
-      opencode upgrade --major || fail "OpenCode migration failed; backup: $opencode_migration_backup"
-      hash -r 2>/dev/null || true
-      opencode_version=$(opencode --version) || fail "OpenCode is unavailable after migration; backup: $opencode_migration_backup"
-      # V1's upgrade command can exit zero after an installation failure.
+      # Older V1 releases need a regular upgrade before they can migrate.
+      case $opencode_upgrade_help in
+        *--major*) upgrade_opencode --major ;;
+        *)
+          info 'Updating OpenCode V1 to enable upgrade --major'
+          upgrade_opencode
+          case $opencode_version in
+            1.*|v1.*|opencode\ 1.*|opencode\ v1.*)
+              if ! opencode upgrade --help 2>&1 | grep -q -- '--major'; then
+                fail "OpenCode $opencode_version still lacks upgrade --major; update it manually and rerun bootstrap; backup: $opencode_migration_backup"
+              fi
+              upgrade_opencode --major
+              ;;
+          esac
+          ;;
+      esac
       case $opencode_version in
         2.*|v2.*|opencode\ 2.*|opencode\ v2.*) ;;
         *) fail "OpenCode migration did not activate V2; backup: $opencode_migration_backup" ;;

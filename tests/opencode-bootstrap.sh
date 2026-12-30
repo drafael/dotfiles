@@ -71,13 +71,17 @@ set -eu
 case "$*" in
   --version) cat "$MIGRATION_STATE/version" ;;
   'upgrade --help')
-    [ "${MIGRATION_MODE:-}" != unsupported ] || exit 0
-    printf '%s\n' '--major' >&2
+    [ "$MIGRATION_MODE" != unsupported ] || exit 0
+    if [ "$(cat "$MIGRATION_STATE/version")" = 1.17.9 ]; then
+      printf '%s\n' 'opencode upgrade [target]' '  -m, --method'
+    else
+      printf '%s\n' '--major' >&2
+    fi
     ;;
-  'upgrade --major')
+  upgrade|'upgrade --major')
     snapshot=$(find "$HOME/.dotfiles-backups" -name version.txt -print)
     [ -f "$snapshot" ]
-    cmp "$snapshot" "$MIGRATION_STATE/version"
+    [ "$(cat "$snapshot")" = "$INITIAL_VERSION" ]
     if [ -d "$MIGRATION_CONFIG" ]; then
       cmp "${snapshot%/*}/$MIGRATION_SNAPSHOT_DIR/opencode.json" "$MIGRATION_CONFIG/opencode.json"
       cmp "${snapshot%/*}/$MIGRATION_SNAPSHOT_DIR/plugins/custom.js" "$MIGRATION_CONFIG/plugins/custom.js"
@@ -89,6 +93,16 @@ case "$*" in
       cmp "${snapshot%/*}/kv.json" "$MIGRATION_PREFERENCES"
     fi
     printf '%s\n' "$*" >>"$MIGRATION_STATE/calls"
+    if [ "$#" = 1 ]; then
+      case $MIGRATION_MODE in
+        legacy) printf '1.19.6\n' >"$MIGRATION_STATE/version" ;;
+        legacy-direct) printf '2.4.2\n' >"$MIGRATION_STATE/version" ;;
+        legacy-failed) exit 42 ;;
+        legacy-stuck) exit 0 ;;
+        *) exit 99 ;;
+      esac
+      exit 0
+    fi
     case ${MIGRATION_MODE:-} in
       failed) exit 42 ;;
       silent) exit 0 ;;
@@ -99,7 +113,8 @@ case "$*" in
   *) exit 99 ;;
 esac
 EOF
-for scenario in default xdg override linked empty backup-failed failed silent missing unsupported invalid; do
+for scenario in default xdg override linked empty backup-failed failed silent missing unsupported invalid \
+  legacy legacy-direct legacy-failed legacy-stuck; do
   HOME="$work/migration-$scenario-home"
   export HOME
   unset XDG_CONFIG_HOME XDG_STATE_HOME OPENCODE_CONFIG_DIR
@@ -129,8 +144,13 @@ for scenario in default xdg override linked empty backup-failed failed silent mi
       ;;
   esac
   mkdir -p "$MIGRATION_STATE"
-  printf '1.19.6\n' >"$MIGRATION_STATE/version"
-  if [ "$scenario" = invalid ]; then printf 'unknown\n' >"$MIGRATION_STATE/version"; fi
+  case $scenario in
+    legacy*) INITIAL_VERSION=1.17.9 ;;
+    invalid) INITIAL_VERSION=unknown ;;
+    *) INITIAL_VERSION=1.19.6 ;;
+  esac
+  export INITIAL_VERSION
+  printf '%s\n' "$INITIAL_VERSION" >"$MIGRATION_STATE/version"
   : >"$MIGRATION_STATE/calls"
   if [ "$scenario" != empty ]; then
     mkdir -p "$MIGRATION_CONFIG/plugins" "$(dirname "$MIGRATION_PREFERENCES")"
@@ -159,9 +179,12 @@ for scenario in default xdg override linked empty backup-failed failed silent mi
       [ ! -e "$HOME/.dotfiles-backups" ]
       continue
       ;;
-    failed|silent|missing)
+    failed|silent|missing|legacy-failed|legacy-stuck)
       [ "$status" = 1 ]
-      grep -Fq 'backup:' "$work/migration-output"
+      grep -Eq '^error: OpenCode .*backup: ' "$work/migration-output"
+      if [ "$scenario" = legacy-stuck ]; then
+        grep -Fq 'still lacks upgrade --major' "$work/migration-output"
+      fi
       ;;
     *)
       if [ "$status" != 0 ]; then
@@ -173,9 +196,14 @@ for scenario in default xdg override linked empty backup-failed failed silent mi
       sh "$work/coding-agents.sh"
       ;;
   esac
-  [ "$(wc -l <"$MIGRATION_STATE/calls" | tr -d ' ')" = 1 ]
+  case $scenario in
+    legacy) printf 'upgrade\nupgrade --major\n' ;;
+    legacy-*) printf 'upgrade\n' ;;
+    *) printf 'upgrade --major\n' ;;
+  esac >"$MIGRATION_STATE/expected"
+  cmp "$MIGRATION_STATE/expected" "$MIGRATION_STATE/calls"
   snapshot=$(find "$HOME/.dotfiles-backups" -name version.txt -print)
-  [ "$(cat "$snapshot")" = 1.19.6 ]
+  [ "$(cat "$snapshot")" = "$INITIAL_VERSION" ]
   [ -n "$(find "${snapshot%/*}" -prune -type d -perm 0700 -print)" ]
   if [ "$scenario" != empty ]; then
     cmp "${snapshot%/*}/$MIGRATION_SNAPSHOT_DIR/opencode.json" "$MIGRATION_CONFIG/opencode.json"

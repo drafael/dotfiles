@@ -56,14 +56,15 @@ def inspect(home: Path) -> dict[str, str]:
             return result("conflict", "settings.json requires flat, typed SessionStart hooks")
         if hook["type"] != "command":
             continue
-        if "bash" not in hook:
+        if "bash" not in hook and "command" not in hook:
             # Copilot also supports PowerShell-only hooks; leave those alone.
             if not isinstance(hook.get("powershell"), str):
-                return result("conflict", "settings.json command hooks require bash or powershell commands")
+                return result("conflict", "settings.json command hooks require bash, command, or powershell")
             continue
-        command = hook["bash"]
+        # Older Herdr versions used Copilot's cross-platform command fallback.
+        command = hook.get("bash", hook.get("command"))
         if not isinstance(command, str):
-            return result("conflict", "settings.json bash hooks must have string commands")
+            return result("conflict", "settings.json bash and command fields must be strings")
         try:
             arguments = shlex.split(command)
         except ValueError:
@@ -94,7 +95,7 @@ def inspect(home: Path) -> dict[str, str]:
             return result("conflict", "herdr-agent-state.sh is not a recognized Herdr-generated script")
 
     if script_present and registered:
-        return result("complete", "script and flat SessionStart bash registration are present and hooks are not disabled")
+        return result("complete", "script and flat SessionStart registration are present and hooks are not disabled")
     if script_present or registered:
         return result("partial", "Herdr script or SessionStart registration is missing")
     return result("missing", "Herdr Copilot integration is not installed")

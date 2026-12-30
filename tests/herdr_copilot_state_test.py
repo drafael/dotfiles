@@ -54,6 +54,21 @@ class CopilotStateTest(unittest.TestCase):
         self.complete()
         self.assert_state("complete")
 
+    def test_legacy_command_registration_is_complete_and_repairable(self):
+        self.complete()
+        self.hook["command"] = self.hook.pop("bash")
+        self.write_settings()
+        self.assert_state("complete")
+        self.script.unlink()
+        self.assert_state("partial")
+
+    def test_explicit_bash_overrides_command_on_unix(self):
+        self.complete()
+        self.hook["command"] = self.hook["bash"]
+        self.hook["bash"] = "echo unrelated"
+        self.write_settings()
+        self.assert_state("partial")
+
     def test_flat_registration_without_script_is_partial(self):
         self.complete()
         self.script.unlink()
@@ -98,6 +113,7 @@ class CopilotStateTest(unittest.TestCase):
                          {"hooks": {"SessionStart": [None]}},
                          {"hooks": {"SessionStart": [{"hooks": []}]}},
                          {"hooks": {"SessionStart": [{"type": "command", "bash": 7}]}},
+                         {"hooks": {"SessionStart": [{"type": "command", "command": 7}]}},
                          {"hooks": {"SessionStart": [{"type": "command"}]}},
                          {"disableAllHooks": "false"}):
             with self.subTest(settings=settings):
@@ -164,9 +180,12 @@ class CopilotStateTest(unittest.TestCase):
 
     def test_duplicate_managed_registrations_are_conflicts(self):
         self.complete()
-        self.settings["hooks"]["SessionStart"].append(dict(self.hook))
-        self.write_settings()
-        self.assert_state("conflict")
+        for field in ("bash", "command"):
+            with self.subTest(field=field):
+                duplicate = {"type": "command", field: self.hook["bash"]}
+                self.settings["hooks"]["SessionStart"] = [self.hook, duplicate]
+                self.write_settings()
+                self.assert_state("conflict")
 
     def test_unrecognized_or_wrong_agent_scripts_are_conflicts(self):
         self.complete()
