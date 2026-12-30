@@ -9,3 +9,7 @@
 .zshrc.local
 
 .claude/settings.local.json
+
+package-lock.json
+package.json
+
