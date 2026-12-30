@@ -85,7 +85,10 @@ case $name in
           exit 1
         fi
         target=$6
-        jq --arg name "$target" '.dependencies[$name] | if .wanted != null or .version == "1.0.0" then {($name):{current:.version,wanted:(.wanted // "2.0.0")}} else {} end' "$STATE/npm.json"
+        jq --arg name "$target" '.dependencies[$name] |
+          if .outdated then {($name):.outdated}
+          elif .wanted != null or .version == "1.0.0" then {($name):{current:.version,wanted:(.wanted // "2.0.0")}}
+          else {} end' "$STATE/npm.json"
         exit 1
         ;;
       install)
@@ -227,6 +230,27 @@ reset_state
 REGISTRY_AUTH=1 run_expect 2
 grep -Eq '^SKIPPED +typescript .*authentication' "$work/output"
 assert_absent '^npm install' "$CALLS"
+
+# A named npm query can report nested copies even when the global is current.
+reset_state
+modules=$(CDPATH= cd -- "$HOME/npm-prefix/lib/node_modules" && pwd -P)
+cat >"$STATE/npm.json" <<EOF
+{"dependencies":{
+  "typescript":{"version":"7.1.2","outdated":[
+    {"current":"5.9.3","wanted":"5.9.3","dependent":"os-theme","location":"$modules/@github/copilot/node_modules/typescript"},
+    {"current":"5.8.0","wanted":"5.9.3","location":"$modules/other/node_modules/typescript"}]},
+  "tsx":{"version":"1.0.0","outdated":{"current":"1.0.0","wanted":"2.0.0","location":"$modules/other/node_modules/tsx"}},
+  "typescript-language-server":{"version":"1.0.0","outdated":[
+    {"current":"1.0.0","wanted":"3.0.0","location":"$modules/other/node_modules/typescript-language-server"},
+    {"current":"1.0.0","wanted":"2.0.0","dependent":"lib","location":"$modules/typescript-language-server"}]}
+}}
+EOF
+run_expect 2
+grep -Eq '^UNCHANGED +typescript ' "$work/output"
+grep -Eq '^UNCHANGED +tsx ' "$work/output"
+assert_absent '^npm install .* (typescript|tsx)@' "$CALLS"
+grep -Eq '^npm install .* typescript-language-server@2\.0\.0$' "$CALLS"
+grep -Eq '^UPDATED +typescript-language-server ' "$work/output"
 
 reset_state
 mkdir -p "$HOME/runtime with spaces/lib/node_modules/typescript"

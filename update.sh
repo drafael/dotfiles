@@ -289,19 +289,26 @@ update_npm_prefix() {
       report SKIPPED "$npm_name" 'npm prefix requires administrator write access'
       continue
     fi
-    if ! unattended "$npm_command" outdated --global --prefix "$npm_prefix" --json "$npm_name" >"$WORK/npm-outdated.json" 2>"$WORK/npm.err"; then
-      # Exit 1 is the normal npm-outdated result when an update is available.
-      if ! jq -e --arg name "$npm_name" '.[$name].current and .[$name].wanted' "$WORK/npm-outdated.json" >/dev/null 2>&1; then
-        report_command_failure "$npm_name" 'cannot determine npm update version' "$WORK/npm.err" "$WORK/npm-outdated.json"
-        continue
-      fi
-    fi
-    if ! jq -e 'type == "object"' "$WORK/npm-outdated.json" >/dev/null 2>&1; then
-      report FAILED "$npm_name" 'invalid npm update metadata'
+    # npm exits 1 even when only nested copies are outdated. A named query
+    # returns one object or an array; only the global install can be updated.
+    npm_status=0
+    unattended "$npm_command" outdated --global --prefix "$npm_prefix" --json "$npm_name" >"$WORK/npm-outdated.json" 2>"$WORK/npm.err" || npm_status=$?
+    if [ "$npm_status" -gt 1 ] || ! npm_update=$(jq -ce --arg name "$npm_name" \
+      --arg location "$npm_prefix/lib/node_modules/$npm_name" --argjson status "$npm_status" '
+      select(type == "object" and (has("error") | not)) |
+      if $status == 0 and (has($name) | not) then {}
+      else
+        .[$name] | if type == "array" then . else [.] end |
+        select(length > 0 and all(.current and .wanted)) |
+        map(select(.location == $location or (.location == null and (.dependent // "global") == "global"))) |
+        select(length <= 1) | .[0] // {}
+      end
+    ' "$WORK/npm-outdated.json" 2>/dev/null); then
+      report_command_failure "$npm_name" 'cannot determine npm update version' "$WORK/npm.err" "$WORK/npm-outdated.json"
       continue
     fi
-    npm_current=$(jq -r --arg name "$npm_name" '.[$name].current // empty' "$WORK/npm-outdated.json")
-    npm_wanted=$(jq -r --arg name "$npm_name" '.[$name].wanted // empty' "$WORK/npm-outdated.json")
+    npm_current=$(printf '%s\n' "$npm_update" | jq -r '.current // empty')
+    npm_wanted=$(printf '%s\n' "$npm_update" | jq -r '.wanted // empty')
     if [ -z "$npm_wanted" ] || [ "$npm_current" = "$npm_wanted" ]; then
       report UNCHANGED "$npm_name" 'npm reports no eligible update'
       continue
