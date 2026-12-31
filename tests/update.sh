@@ -141,7 +141,7 @@ cat >"$work/base-brew.json" <<'EOF'
  {"name":"maven","full_name":"maven","installed":[{"version":"1.0.0"}],"outdated":true,"pinned":true},
  {"name":"herdr","full_name":"herdr","installed":[{"version":"1.0.0"}],"outdated":true,"pinned":false}
 ],"casks":[
- {"token":"cursor","full_token":"cursor","installed":"1.0.0","outdated":true,"artifacts":[]},
+ {"token":"grok-build-app","full_token":"grok-build-app","old_tokens":["cursor"],"installed":"1.0.0","outdated":true,"artifacts":[]},
  {"token":"1password","full_token":"1password","installed":"1.0.0","outdated":true,"artifacts":[{"pkg":["fixture.pkg"]}]},
  {"token":"ghostty","full_token":"ghostty","installed":"1.0.0","outdated":true,"artifacts":[]}
 ]}
@@ -184,7 +184,7 @@ run_expect 2
 grep -Fxq 'brew upgrade --no-ask --formula jq' "$CALLS"
 grep -Fxq 'brew upgrade --no-ask --formula herdr' "$CALLS"
 grep -Eq '^UPDATED +herdr ' "$work/output"
-grep -Fxq 'brew upgrade --no-ask --no-quit --cask cursor' "$CALLS"
+grep -Fxq 'brew upgrade --no-ask --no-quit --cask grok-build-app' "$CALLS"
 assert_absent 'upgrade .*(unrelated|maven|1password)' "$CALLS"
 assert_absent '^npm .*unrelated-npm' "$CALLS"
 grep -Eq '^SKIPPED +1password .*privileged' "$work/output"
@@ -203,7 +203,7 @@ run_expect 1 --scope bootstrap
 grep -Eq '^FAILED +maven .*command exited 9.*check DNS' "$work/output"
 grep -Fq 'retry the same scope: ~/.dotfiles/update.sh --scope=bootstrap' "$work/error"
 # A failed formula must not stop subsequent independent updates.
-grep -Eq '^UPDATED +cursor ' "$work/output"
+grep -Eq '^UPDATED +grok-build-app ' "$work/output"
 
 reset_state
 jq '.formulae += [{name:"auth-tool",full_name:"auth-tool",installed:[{version:"1.0.0"}],outdated:true,pinned:false}]' "$STATE/brew.json" >"$STATE/next"
@@ -529,7 +529,9 @@ grep -Fxq 'font fixture' "$HOME/Library/Fonts/OpenMono/OpenMono-Regular.ttf"
   [ "$(ensure_bootstrap_packages brew-formula javascript)" = 'node bun' ]
   ensure_brew_casks() { printf '%s\n' "$*"; }
   [ "$(ensure_bootstrap_packages brew-cask terminal)" = 'ghostty rex-app' ]
-  [ "$(ensure_bootstrap_packages brew-cask editors)" = 'intellij-idea visual-studio-code cursor zed' ]
+  [ "$(ensure_bootstrap_packages brew-cask editors)" = 'intellij-idea visual-studio-code grok-build-app zed winc' ]
+  # The old Cursor token remains eligible for updates, not new installs.
+  bootstrap_packages macos brew-cask all | grep -Fxq cursor
   PLATFORM=ubuntu
   ensure_ubuntu_packages() { printf '%s\n' "$*"; }
   [ "$(ensure_bootstrap_packages system docker)" = 'docker.io docker-compose-v2 docker-buildx' ]

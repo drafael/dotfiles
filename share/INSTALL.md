@@ -89,12 +89,13 @@ Neovim is installed and configured by the main bootstrap. On macOS, install the 
 ~/.dotfiles/bootstrap/gui-editors.sh
 ```
 
-The script installs missing IntelliJ IDEA, Visual Studio Code, Cursor, and Zed casks without upgrading existing installations. For Linux, use the editor's official distribution or the desktop's package UI:
+The script installs missing IntelliJ IDEA, Visual Studio Code, Grok Build (formerly Cursor), Zed, and Winc casks without upgrading existing installations. For Linux, use the editor's official distribution or the desktop's package UI:
 
 - [IntelliJ IDEA](https://www.jetbrains.com/idea/download/)
 - [Visual Studio Code](https://code.visualstudio.com/docs/setup/linux)
-- [Cursor](https://www.cursor.com/downloads)
+- [Grok Build](https://grok.com/product/download)
 - [Zed](https://zed.dev/docs/linux)
+- [Winc](https://winc.si/)
 
 Omarchy exposes supported editors under **Install > Editor**.
 

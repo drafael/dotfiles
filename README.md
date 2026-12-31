@@ -71,7 +71,7 @@ The bootstrap scripts can be run independently by category:
 | `herdr-gitview.sh` | Restore pinned Gitview after Neovim setup and select `dev` |
 | `verify.sh` | Read-only installed-version summary |
 | `containers.sh` | Optional Docker- or Podman-based runtime and local Kubernetes tools |
-| `gui-editors.sh` | Optional IntelliJ IDEA, VS Code, Cursor, and Zed installation |
+| `gui-editors.sh` | Optional IntelliJ IDEA, VS Code, Grok Build (formerly Cursor), Zed, and Winc installation |
 | `1password.sh` | 1Password desktop app and CLI (`op`); `--cli-only` for headless Linux |
 
 Run a category from the repository root when only that part of the workstation needs provisioning, for example:
