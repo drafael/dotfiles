@@ -72,9 +72,9 @@ install_linux_nerd_font_asset() {
 
   archive="$temp_dir/$asset_name"
   extracted="$temp_dir/${asset_name%.tar.xz}"
-  curl -fsSL "$asset_url" -o "$archive"
+  download -fsSL "$asset_url" -o "$archive"
   printf '%s  %s\n' "$expected_digest" "$asset_name" >"$temp_dir/checksum"
-  (cd "$temp_dir" && sha256sum -c checksum)
+  check_download "$temp_dir" sha256sum
 
   mkdir -p "$extracted"
   tar -xJf "$archive" -C "$extracted"
@@ -92,9 +92,9 @@ install_ubuntu_source_code_pro() {
 
   info "Installing Source Code Pro $SOURCE_CODE_PRO_VERSION"
   temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-source-code-pro.XXXXXX")
-  curl -fsSL "$SOURCE_CODE_PRO_URL" -o "$temp_dir/$SOURCE_CODE_PRO_ARCHIVE"
+  download -fsSL "$SOURCE_CODE_PRO_URL" -o "$temp_dir/$SOURCE_CODE_PRO_ARCHIVE"
   printf '%s  %s\n' "$SOURCE_CODE_PRO_SHA256" "$SOURCE_CODE_PRO_ARCHIVE" >"$temp_dir/checksum"
-  (cd "$temp_dir" && sha256sum -c checksum)
+  check_download "$temp_dir" sha256sum
   unzip -q "$temp_dir/$SOURCE_CODE_PRO_ARCHIVE" -d "$temp_dir/extracted"
 
   source_dir="$temp_dir/extracted/OTF"
@@ -133,12 +133,12 @@ install_openmono_fonts() (
   openmono_temp=$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-openmono.XXXXXX")
   trap 'rm -rf "$openmono_temp"' EXIT
   trap 'exit 1' HUP INT TERM
-  curl -fsSL "$OPENMONO_URL" -o "$openmono_temp/$OPENMONO_ARCHIVE"
+  download -fsSL "$OPENMONO_URL" -o "$openmono_temp/$OPENMONO_ARCHIVE"
   printf '%s  %s\n' "$OPENMONO_SHA256" "$OPENMONO_ARCHIVE" >"$openmono_temp/checksum"
   if [ "$PLATFORM" = macos ]; then
-    (cd "$openmono_temp" && shasum -a 256 -c checksum)
+    check_download "$openmono_temp" shasum -a 256
   else
-    (cd "$openmono_temp" && sha256sum -c checksum)
+    check_download "$openmono_temp" sha256sum
   fi
 
   unzip -qj "$openmono_temp/$OPENMONO_ARCHIVE" \
@@ -152,16 +152,16 @@ install_openmono_fonts() (
 )
 
 install_ubuntu_fonts() {
-  ensure_ubuntu_packages software-properties-common
-  sudo add-apt-repository -y universe
-  ensure_bootstrap_packages system fonts
-  install_ubuntu_source_code_pro
-  install_linux_nerd_fonts
+  run_step prerequisites ensure_ubuntu_packages software-properties-common
+  run_step universe sudo add-apt-repository -y universe
+  run_step 'Font packages' ensure_bootstrap_packages system fonts
+  run_step 'Source Code Pro' install_ubuntu_source_code_pro
+  run_step 'Nerd Fonts' install_linux_nerd_fonts
 }
 
 install_fedora_fonts() {
-  ensure_bootstrap_packages system fonts
-  install_linux_nerd_fonts
+  run_step 'Font packages' ensure_bootstrap_packages system fonts
+  run_step 'Nerd Fonts' install_linux_nerd_fonts
 }
 
 install_linux_nerd_fonts() {
@@ -179,13 +179,13 @@ install_linux_nerd_fonts() {
 
   temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-fonts.XXXXXX")
   metadata="$temp_dir/release.json"
-  curl -fsSL "https://api.github.com/repos/$NERD_FONTS_REPOSITORY/releases/latest" -o "$metadata"
+  download -fsSL "https://api.github.com/repos/$NERD_FONTS_REPOSITORY/releases/latest" -o "$metadata"
   release_tag=$(jq -er '.tag_name' "$metadata") || fail 'could not determine the latest Nerd Fonts release'
   font_root=${XDG_DATA_HOME:-"$HOME/.local/share"}/fonts
   info "Installing Nerd Fonts $release_tag"
 
   if [ "$install_firacode_nerd" = true ]; then
-    install_linux_nerd_font_asset "$metadata" "$temp_dir" FiraCode.tar.xz "$font_root/FiraCodeNerdFont"
+    run_step FiraCode install_linux_nerd_font_asset "$metadata" "$temp_dir" FiraCode.tar.xz "$font_root/FiraCodeNerdFont"
   fi
   if [ "$install_symbols_nerd" = true ]; then
     symbols_extract_dir="$temp_dir/NerdFontsSymbolsOnly"
@@ -197,6 +197,7 @@ install_linux_nerd_fonts() {
 
   rm -rf "$temp_dir"
   fc-cache -f
+  finish_steps 'Nerd Fonts'
   font_family_is_available 'FiraCode Nerd Font Mono' || fail 'FiraCode Nerd Font Mono was not installed'
   font_family_is_available 'Symbols Nerd Font Mono' || fail 'Symbols Nerd Font Mono was not installed'
   grep -Fq '<family>Symbols Nerd Font Mono</family>' "$symbols_fallback_config" ||
@@ -226,7 +227,7 @@ install_fonts() {
     macos)
       # Yazi uses Nerd Font icons. The symbols-only family can be selected as a
       # terminal fallback without replacing the primary text font.
-      ensure_bootstrap_packages brew-cask fonts
+      run_step 'Font packages' ensure_bootstrap_packages brew-cask fonts
       ;;
     ubuntu)
       install_ubuntu_fonts
@@ -235,16 +236,17 @@ install_fonts() {
       install_fedora_fonts
       ;;
     arch)
-      ensure_bootstrap_packages system fonts
-      install_packaged_nerd_font_fallback_config
+      run_step 'Font packages' ensure_bootstrap_packages system fonts
+      run_step fontconfig install_packaged_nerd_font_fallback_config
       ;;
     omarchy)
       # Keep Omarchy's selected system font and install the families only.
-      ensure_bootstrap_packages system fonts
-      install_packaged_nerd_font_fallback_config
+      run_step 'Font packages' ensure_bootstrap_packages system fonts
+      run_step fontconfig install_packaged_nerd_font_fallback_config
       ;;
   esac
-  install_openmono_fonts
+  run_step OpenMono install_openmono_fonts
+  finish_steps Fonts
 }
 
 main() {

@@ -28,6 +28,35 @@ grep -Fxq 'dnf install -y curl' "$work/dnf-calls"
 )
 [ ! -s "$work/dnf-calls" ]
 
+# Simulate a transaction which installed one package before failing. The
+# retry must leave installed packages alone and continue past the bad one.
+cat >"$work/partial.sh" <<'EOF'
+set -eu
+BOOTSTRAP_DIR=$1
+. "$BOOTSTRAP_DIR/lib.sh"
+rpm() {
+  [ "$2" = present ] || { [ "$2" = first ] && [ -f "$BOOTSTRAP_DIR/first" ]; }
+}
+sudo() {
+  printf '%s\n' "$*"
+  case $* in
+    'dnf install -y first broken last') : >"$BOOTSTRAP_DIR/first"; return 1 ;;
+    'dnf install -y broken') return 42 ;;
+    'dnf install -y last') return 0 ;;
+    *) return 99 ;;
+  esac
+}
+ensure_fedora_packages present first broken last
+EOF
+status=0
+sh "$work/partial.sh" "$work" >"$work/retries" 2>"$work/errors" || status=$?
+[ "$status" = 42 ]
+[ "$(cat "$work/retries")" = 'dnf install -y first broken last
+dnf install -y broken
+dnf install -y last' ]
+grep -Fq 'Package installation failed for: broken' "$work/errors"
+grep -Fq 'dnf info broken' "$work/errors"
+
 printf '%s\n' '
 need_cli() { return 0; }
 need_desktop() { [ "$MODE" = full ]; }

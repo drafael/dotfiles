@@ -38,7 +38,7 @@ install_ubuntu_neovim() {
   info 'Installing current Neovim for Ubuntu'
   temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-neovim.XXXXXX")
   metadata="$temp_dir/release.json"
-  curl -fsSL https://api.github.com/repos/neovim/neovim/releases/latest -o "$metadata"
+  download -fsSL https://api.github.com/repos/neovim/neovim/releases/latest -o "$metadata"
   asset_data=$(python3 - "$archive" "$metadata" <<'PY'
 import json
 import sys
@@ -60,9 +60,9 @@ PY
 )
   download_url=$(printf '%s\n' "$asset_data" | sed -n '1p')
   expected_digest=$(printf '%s\n' "$asset_data" | sed -n '2p')
-  curl -fsSL "$download_url" -o "$temp_dir/$archive"
+  download -fsSL "$download_url" -o "$temp_dir/$archive"
   printf '%s  %s\n' "$expected_digest" "$archive" >"$temp_dir/checksum"
-  (cd "$temp_dir" && sha256sum -c checksum)
+  check_download "$temp_dir" sha256sum
   tar -xzf "$temp_dir/$archive" -C "$temp_dir"
 
   install_root="$HOME/.local/share/dotfiles"
@@ -78,12 +78,12 @@ install_terminal_tools() {
   info "Ensuring terminal tools are installed on $PLATFORM"
   case $PLATFORM in
     macos)
-      ensure_bootstrap_packages brew-formula terminal
-      ensure_bootstrap_packages brew-cask terminal
+      run_step neovim ensure_bootstrap_packages brew-formula terminal
+      run_step terminals ensure_bootstrap_packages brew-cask terminal
       ;;
     ubuntu)
-      ensure_bootstrap_packages system terminal
-      install_ubuntu_neovim
+      run_step terminals ensure_bootstrap_packages system terminal
+      run_step neovim install_ubuntu_neovim
       ;;
     fedora)
       ensure_bootstrap_packages system terminal
@@ -110,7 +110,8 @@ main() {
   bootstrap_init
   install_terminal_tools
   refresh_standard_paths
-  require_command nvim
+  run_step nvim require_command nvim
+  finish_steps 'Terminal tools'
 }
 
 main "$@"

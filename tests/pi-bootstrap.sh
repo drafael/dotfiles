@@ -6,7 +6,7 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/pi-bootstrap-test.XXXXXX")
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 cp "$test_repository/bootstrap/lib.sh" "$test_repository/bootstrap/packages.sh" "$work/"
 sed '$d' "$test_repository/bootstrap/coding-agents.sh" >"$work/coding-agents.sh"
-printf '\nPLATFORM=${TEST_PLATFORM:-macos}\ninstall_agents\n' >>"$work/coding-agents.sh"
+printf '\nPLATFORM=${TEST_PLATFORM:-macos}\ninstall_agents\nfinish_steps\n' >>"$work/coding-agents.sh"
 sed '$d' "$test_repository/bootstrap/coding-agents.sh" >"$work/pi-packages.sh"
 printf '\ninstall_pi_packages\n' >>"$work/pi-packages.sh"
 sed '$d' "$test_repository/bootstrap/coding-agents.sh" >"$work/harness-links.sh"
@@ -85,6 +85,7 @@ set -eu
 case $1 in
   list) cat "$PI_PACKAGES" ;;
   install)
+    if [ "$2" = npm:pi-intercom ]; then exit 17; fi
     [ "$2" = npm:pi-voice-stt ] || exit 99
     printf '%s\n' "$*" >>"$PI_PACKAGE_CALLS"
     if [ "${PI_PACKAGE_FAIL:-0}" = 1 ]; then
@@ -125,6 +126,13 @@ printf '%s\n' https://github.com/umputun/revdiff npm:pi-subagents npm:pi-web-acc
     printf 'failed Pi package install was marked installed\n' >&2
     exit 1
   fi
+
+  grep -v 'pi-intercom' "$work/base-packages" >"$PI_PACKAGES"
+  status=0
+  sh "$work/pi-packages.sh" >"$work/package.out" 2>&1 || status=$?
+  [ "$status" = 17 ]
+  grep -Fq 'pi-intercom failed' "$work/package.out"
+  grep -Fxq npm:pi-voice-stt "$PI_PACKAGES"
 )
 # Exercise the actual link and backup helpers on every supported platform.
 for test_platform in macos ubuntu fedora arch omarchy; do

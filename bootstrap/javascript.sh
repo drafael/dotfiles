@@ -62,7 +62,11 @@ ensure_mise_runtime() {
   if mise which "$runtime_name" >/dev/null 2>&1; then
     return
   fi
-  mise use --global "$runtime_name@$runtime_version"
+  mise use --global "$runtime_name@$runtime_version" || {
+    runtime_status=$?
+    hint "Run mise doctor and mise ls $runtime_name to inspect the runtime configuration. Retry with: mise use --global $runtime_name@$runtime_version"
+    return "$runtime_status"
+  }
 }
 
 ensure_npm_tool() {
@@ -71,7 +75,7 @@ ensure_npm_tool() {
   if npm list --global --depth=0 "$package_name" >/dev/null 2>&1; then
     return
   fi
-  npm install --global "$package_name@latest"
+  install_npm_global "$package_name@latest"
   require_command "$command_name"
 }
 
@@ -79,7 +83,7 @@ install_javascript_tooling() {
   case $JAVASCRIPT_RUNTIME_MANAGER in
     homebrew)
       info 'Ensuring Homebrew Node.js and Bun are installed'
-      ensure_bootstrap_packages brew-formula javascript
+      run_step runtimes ensure_bootstrap_packages brew-formula javascript
       refresh_standard_paths
       ;;
     mise)
@@ -92,16 +96,16 @@ install_javascript_tooling() {
       refresh_standard_paths
       require_command mise
       info 'Ensuring Node.js and Bun runtimes are installed with mise'
-      ensure_mise_runtime node lts
-      ensure_mise_runtime bun latest
-      mise reshim
+      run_step node ensure_mise_runtime node lts
+      run_step bun ensure_mise_runtime bun latest
+      run_step 'mise reshim' mise reshim
       refresh_standard_paths
       ;;
   esac
 
+  run_step bun require_command bun
   require_command node
   require_command npm
-  require_command bun
 
   info 'Ensuring TypeScript tools are installed'
   for package_name in $(bootstrap_packages "$PLATFORM" npm javascript); do
@@ -109,9 +113,10 @@ install_javascript_tooling() {
       typescript) command_name=tsc ;;
       *) command_name=$package_name ;;
     esac
-    ensure_npm_tool "$command_name" "$package_name"
+    run_step "$package_name" ensure_npm_tool "$command_name" "$package_name"
   done
-  reshim_mise_if_available
+  run_step 'mise reshim' reshim_mise_if_available
+  finish_steps 'JavaScript tools'
 }
 
 main() {

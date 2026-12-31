@@ -54,7 +54,7 @@ case $name in
         esac
         case $target in
           ghostty) exit 0 ;;
-          maven) printf 'fixture download failure\n' >&2; exit 9 ;;
+          maven) printf 'curl: (6) Could not resolve host: fixture.invalid\n' >&2; exit 9 ;;
           auth-tool) printf 'requires sudo\n' >&2; exit 1 ;;
           forbidden-*) printf 'unselected package reached upgrade\n' >&2; exit 91 ;;
         esac
@@ -200,7 +200,8 @@ reset_state
 jq '.formulae[2].pinned=false' "$STATE/brew.json" >"$STATE/next"
 mv "$STATE/next" "$STATE/brew.json"
 run_expect 1 --scope bootstrap
-grep -Eq '^FAILED +maven ' "$work/output"
+grep -Eq '^FAILED +maven .*command exited 9.*check DNS' "$work/output"
+grep -Fq 'retry the same scope: ~/.dotfiles/update.sh --scope=bootstrap' "$work/error"
 # A failed formula must not stop subsequent independent updates.
 grep -Eq '^UPDATED +cursor ' "$work/output"
 
@@ -381,8 +382,10 @@ PI_EXTENSIONS_ERROR='fixture package download failure' run_expect 1
 grep -Eq '^FAILED +pi:extensions ' "$work/output"
 grep -Eq '^UPDATED +typescript ' "$work/output"
 reset_state
-PI_EXTENSIONS_ERROR='authentication required' run_expect 2
-grep -Eq '^SKIPPED +pi:extensions .*authentication' "$work/output"
+PI_EXTENSIONS_ERROR='authentication required (sensitive fixture)' run_expect 2
+grep -Eq '^SKIPPED +pi:extensions .*authentication.*interactively' "$work/output"
+assert_absent 'sensitive fixture' "$work/output"
+assert_absent 'sensitive fixture' "$work/error"
 
 printf '{}\n' >"$HOME/.pi/agent/install/managed-install.json"
 reset_state
@@ -491,7 +494,7 @@ grep -Eq '^UPDATED +lazygit .*atomic' "$work/output"
 printf 'tampering\n' >>"$STATE/asset.tar.gz"
 reset_state
 TEST_PLATFORM=ubuntu run_expect 1
-grep -Eq '^FAILED +lazygit ' "$work/output"
+grep -Eq '^FAILED +lazygit .*Do not bypass verification' "$work/output"
 [ "$("$HOME/.local/bin/lazygit")" = new-release ]
 grep -Eq '^FAILED +diffbandit ' "$work/output"
 [ "$("$HOME/.local/bin/diffbandit")" = new-release ]

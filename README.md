@@ -37,7 +37,9 @@ On macOS, the script installs Homebrew when needed and uses its unversioned `nod
 ./bootstrap/bootstrap.sh --javascript-runtime-manager=mise
 ```
 
-Package installation and login-shell changes may request your password. Each script installs missing tools without upgrading tools that are already present, except that `coding-agents.sh` automatically migrates OpenCode V1 to V2 after backing up its configuration (outside Omarchy). If a package or download fails, fix the reported problem and run the same command again.
+Package installation and login-shell changes may request your password. Each script installs missing tools without upgrading tools that are already present, except that `coding-agents.sh` automatically migrates OpenCode V1 to V2 after backing up its configuration (outside Omarchy).
+
+If a package batch fails, bootstrap retries missing packages individually. Independent installs and links continue after a failure. Bootstrap keeps successful changes and returns a nonzero status if failures remain. Check the error and recovery guidance for each failed step. The final report lists commands to retry just the failed categories. Rerun the original command to include any skipped dependencies and verify the result.
 
 The default bootstrap scripts install:
 

@@ -6,7 +6,12 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/opencode-bootstrap-test.XXXXXX")
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 cp "$repository/bootstrap/lib.sh" "$repository/bootstrap/packages.sh" "$work/"
 sed '$d' "$repository/bootstrap/coding-agents.sh" >"$work/coding-agents.sh"
-printf '\nPLATFORM=${TEST_PLATFORM:-macos}\ninstall_agents\n' >>"$work/coding-agents.sh"
+cat >>"$work/coding-agents.sh" <<'EOF'
+PLATFORM=${TEST_PLATFORM:-macos}
+install_pi() { : >"$HOME/pi-attempted"; }
+install_agents
+finish_steps
+EOF
 sed '$d' "$repository/bootstrap/coding-agents.sh" >"$work/revdiff.sh"
 printf '\ninstall_opencode_revdiff_integration\n' >>"$work/revdiff.sh"
 mkdir -p "$work/bin" "$work/home"
@@ -167,6 +172,7 @@ for scenario in default xdg override linked empty backup-failed failed silent mi
 
   status=0
   sh "$work/coding-agents.sh" >"$work/migration-output" 2>&1 || status=$?
+  [ -f "$HOME/pi-attempted" ]
   case $scenario in
     backup-failed)
       [ "$status" = 1 ]

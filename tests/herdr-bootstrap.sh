@@ -12,6 +12,7 @@ cat >>"$work/coding-agents.sh" <<'EOF'
 ensure_homebrew() { require_command brew; }
 PLATFORM=${TEST_PLATFORM:-macos}
 install_agents
+finish_steps
 EOF
 sed '$d' "$repository/bootstrap/verify.sh" >"$work/verify.sh"
 printf '\nprint_command_version herdr\nprint_command_version herdr-app\n' >>"$work/verify.sh"
@@ -130,11 +131,14 @@ sh "$work/coding-agents.sh"
 [ ! -s "$HERDR_CALLS" ]
 grep -Fq 'existing standalone Herdr' "$HERDR_BIN"
 
-rm "$HERDR_BIN"
+# The GUI is independent of a failed TUI install.
+rm "$HERDR_BIN" "$HERDR_APP_BIN"
 status=0
 BREW_FAIL=1 sh "$work/coding-agents.sh" >"$work/failure" 2>&1 || status=$?
 [ "$status" = 42 ]
 grep -Fq 'fixture Homebrew install failure' "$work/failure"
+grep -Fq 'brew info --formula herdr' "$work/failure"
+[ -x "$HERDR_APP_BIN" ]
 [ ! -e "$HERDR_BIN" ]
 
 # A missing GUI remains required even when the TUI is already present.
@@ -188,6 +192,8 @@ if TEST_PLATFORM=ubuntu CURL_FAIL=1 sh "$work/coding-agents.sh" >"$work/download
   exit 1
 fi
 grep -Fq 'failed to download the Herdr installer' "$work/download-failure"
+grep -Fq 'HTTP error' "$work/download-failure"
+grep -Fq '429 wait before retrying' "$work/download-failure"
 [ ! -e "$HOME/.local/bin/herdr" ]
 
 if TEST_PLATFORM=ubuntu INSTALLER_FAIL=1 sh "$work/coding-agents.sh" >"$work/installer-failure" 2>&1; then

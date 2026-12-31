@@ -70,7 +70,6 @@ EOF
 }
 
 link_portable_config() {
-  mkdir -p "$XDG_CONFIG_HOME"
   for source in "$SOURCE_CONFIG_DIR"/* "$SOURCE_CONFIG_DIR"/.[!.]* "$SOURCE_CONFIG_DIR"/..?*; do
     if [ ! -e "$source" ] && [ ! -L "$source" ]; then
       continue
@@ -80,7 +79,7 @@ link_portable_config() {
     case $name in
       .DS_Store|ghostty|kitty|herdr|herdr-app) continue ;;
     esac
-    link_path "$source" "$XDG_CONFIG_HOME/$name"
+    run_step "$name" link_path "$source" "$XDG_CONFIG_HOME/$name"
   done
 }
 
@@ -93,7 +92,7 @@ link_herdr_config() {
 
   # Herdr keeps sockets, logs, and sessions beside its config. Never move or
   # replace that directory: only the portable settings file belongs in Git.
-  mkdir -p "$herdr_config_dir"
+  create_directory "$herdr_config_dir"
   link_path_resolved "$SOURCE_CONFIG_DIR/herdr/config.toml" "$herdr_config_dir/config.toml"
 }
 
@@ -115,12 +114,12 @@ link_terminal_config() {
 }
 
 link_root_dotfiles() {
-  link_path "$DOTFILES_DIR/.gitconfig" "$HOME/.gitconfig"
-  link_path "$DOTFILES_DIR/.gitignore_global" "$HOME/.gitignore_global"
+  run_step .gitconfig link_path "$DOTFILES_DIR/.gitconfig" "$HOME/.gitconfig"
+  run_step .gitignore_global link_path "$DOTFILES_DIR/.gitignore_global" "$HOME/.gitignore_global"
 
   case $PLATFORM in
-    macos|ubuntu|fedora|arch) configure_zsh_platform ;;
-    omarchy) configure_omarchy_bash ;;
+    macos|ubuntu|fedora|arch) run_step zsh configure_zsh_platform ;;
+    omarchy) run_step bash configure_omarchy_bash ;;
   esac
 }
 
@@ -135,15 +134,18 @@ main() {
   [ -d "$SOURCE_CONFIG_DIR" ] || fail "configuration directory not found: $SOURCE_CONFIG_DIR"
 
   info 'Linking portable configuration'
-  link_herdr_config
-  link_herdr_app_config all
+  # Share one backup location across steps, creating it only on conflict.
+  select_backup_dir
+  run_step herdr link_herdr_config
+  run_step herdr-app link_herdr_app_config all
   link_portable_config
-  link_terminal_config
+  run_step terminal link_terminal_config
   link_root_dotfiles
 
-  if [ -n "$BACKUP_DIR" ]; then
+  if [ -d "$BACKUP_DIR" ]; then
     printf 'Existing files were saved under %s\n' "$BACKUP_DIR"
   fi
+  finish_steps 'Dotfile links'
 }
 
 main "$@"
