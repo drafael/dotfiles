@@ -26,7 +26,9 @@ bootstrap_packages() {
     macos:brew-cask:fonts)
       package_list='font-cascadia-code font-fira-code font-fira-code-nerd-font font-jetbrains-mono font-source-code-pro font-symbols-only-nerd-font' ;;
     macos:brew-cask:terminal) package_list='ghostty rex-app' ;;
-    macos:brew-cask:editors) package_list='intellij-idea visual-studio-code cursor zed' ;;
+    macos:brew-cask:editors) package_list='intellij-idea visual-studio-code grok-build-app zed winc' ;;
+    # Update older Homebrew inventories without installing both editor names.
+    macos:brew-cask:extras) package_list='cursor' ;;
     macos:brew-cask:onepassword) package_list='1password 1password-cli' ;;
     # Herdr uses Homebrew on macOS. Other agent identities recognize existing
     # package-managed installs; bootstrap uses native installers (npm for Codex)

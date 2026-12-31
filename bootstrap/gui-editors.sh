@@ -24,7 +24,7 @@ main() {
   if [ "$PLATFORM" != macos ]; then
     info 'GUI editor installation is not automated on Linux'
     printf '%s\n' \
-      'Use the official distribution or desktop package UI for IntelliJ IDEA, VS Code, Cursor, and Zed.' \
+      'Use the official distribution or desktop package UI for IntelliJ IDEA, VS Code, Grok Build (formerly Cursor), Zed, and Winc.' \
       'On Omarchy, use Install > Editor.'
     exit 0
   fi
