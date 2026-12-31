@@ -64,20 +64,26 @@ fail() {
   exit 1
 }
 
+# Each subshell starts its own failure list. Only its exit status is
+# propagated to the parent, which keeps its existing failures.
+reset_step_failures() {
+  FIRST_FAILURE=0
+  FAILED_STEPS=''
+}
+
+reset_step_failures
+STEP_STATUS=0
+
 # Run independent work in a subshell. An if/|| around a shell function
 # disables errexit inside it, including its backup and validation commands.
 # Call run_step as a standalone command, then finish_steps after the group.
-FIRST_FAILURE=0
-FAILED_STEPS=''
-STEP_STATUS=0
 run_step() {
   step_label=$1
   shift
   set +e
   (
     set -e
-    FIRST_FAILURE=0
-    FAILED_STEPS=''
+    reset_step_failures
     "$@"
   )
   STEP_STATUS=$?
@@ -385,8 +391,7 @@ install_package_batch() (
       return "$batch_status"
       ;;
   esac
-  FIRST_FAILURE=0
-  FAILED_STEPS=''
+  reset_step_failures
   retried=false
   for package in $packages; do
     if ! package_installed "$manager" "$package"; then

@@ -201,7 +201,7 @@ jq '.formulae[2].pinned=false' "$STATE/brew.json" >"$STATE/next"
 mv "$STATE/next" "$STATE/brew.json"
 run_expect 1 --scope bootstrap
 grep -Eq '^FAILED +maven .*command exited 9.*check DNS' "$work/output"
-grep -Fq '~/.dotfiles/update.sh --scope=bootstrap' "$work/error"
+grep -Fq 'retry the same scope: ~/.dotfiles/update.sh --scope=bootstrap' "$work/error"
 # A failed formula must not stop subsequent independent updates.
 grep -Eq '^UPDATED +cursor ' "$work/output"
 

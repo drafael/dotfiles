@@ -311,7 +311,7 @@ grep -Fq 'Bootstrap failed for: cli-tools.sh fonts.sh' "$chain/error"
 printf 'exit 1\n' >>"$chain/bootstrap/javascript.sh"
 run_partial_bootstrap
 grep -Fxq '  ~/.dotfiles/bootstrap/javascript.sh --runtime-manager mise' "$chain/error"
-if grep -Fq '~/.dotfiles/bootstrap/java.sh' "$chain/error"; then exit 1; fi
+if grep -Fxq '  ~/.dotfiles/bootstrap/java.sh' "$chain/error"; then exit 1; fi
 
 printf 'exit 1\n' >>"$chain/bootstrap/herdr-nvim.sh"
 run_partial_bootstrap
