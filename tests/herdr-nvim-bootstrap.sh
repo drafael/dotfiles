@@ -292,4 +292,40 @@ from pathlib import Path
 calls = Path(sys.argv[1]).read_text().splitlines()
 assert calls.index('link-dotfiles.sh') < calls.index('herdr-nvim.sh') < calls.index('herdr-gitview.sh') < calls.index('verify.sh')
 PY
+run_partial_bootstrap() {
+  : >"$CHAIN_CALLS"
+  status=0
+  sh "$chain/bootstrap/bootstrap.sh" --javascript-runtime-manager=mise >"$chain/output" 2>"$chain/error" || status=$?
+  [ "$status" = 42 ]
+  grep -Fxq 'verify.sh' "$CHAIN_CALLS"
+  if grep -Fq 'Next steps' "$chain/output"; then exit 1; fi
+}
+
+# A broken category must not stop later categories or hide the first failure.
+printf 'exit 42\n' >>"$chain/bootstrap/cli-tools.sh"
+printf 'exit 17\n' >>"$chain/bootstrap/fonts.sh"
+run_partial_bootstrap
+grep -Fxq 'herdr-gitview.sh' "$CHAIN_CALLS"
+grep -Fq 'Bootstrap failed for: cli-tools.sh fonts.sh' "$chain/error"
+
+printf 'exit 1\n' >>"$chain/bootstrap/javascript.sh"
+run_partial_bootstrap
+grep -Fxq '  ~/.dotfiles/bootstrap/javascript.sh --runtime-manager mise' "$chain/error"
+if grep -Fq '~/.dotfiles/bootstrap/java.sh' "$chain/error"; then exit 1; fi
+
+printf 'exit 1\n' >>"$chain/bootstrap/herdr-nvim.sh"
+run_partial_bootstrap
+if grep -Fxq 'herdr-gitview.sh' "$CHAIN_CALLS"; then exit 1; fi
+
+printf 'exit 1\n' >>"$chain/bootstrap/link-dotfiles.sh"
+export HERDR_APP_HOME="$chain/gui"
+run_partial_bootstrap
+if grep -Fxq 'herdr-nvim.sh' "$CHAIN_CALLS"; then exit 1; fi
+
+mkdir -p "$chain/.config/herdr-app/layouts" "$HERDR_APP_HOME/layouts" "$HERDR_APP_HOME/mods"
+: >"$chain/.config/herdr-app/layouts/dev.json"
+ln -s "$chain/.config/herdr-app/layouts/dev.json" "$HERDR_APP_HOME/layouts/dev.json"
+run_partial_bootstrap
+grep -Fxq 'herdr-nvim.sh' "$CHAIN_CALLS"
+
 printf 'Herdr nvim bootstrap restore, GUI auto-start/readiness, headless deferral, pinned installer, backups, overrides, failures, and category order checks passed.\n'

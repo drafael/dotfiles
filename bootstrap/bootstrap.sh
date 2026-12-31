@@ -8,6 +8,7 @@ BOOTSTRAP_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
 JAVASCRIPT_RUNTIME_MANAGER=""
 ONEPASSWORD_CLI_ONLY=false
+retry_commands=''
 
 usage() {
   printf '%s\n' \
@@ -67,12 +68,22 @@ run_category() {
   shift 2
 
   info "$category_name"
-  if "$BOOTSTRAP_DIR/$script_name" "$@"; then
-    return
-  else
-    status=$?
+  run_step "$script_name" "$BOOTSTRAP_DIR/$script_name" "$@"
+  if [ "$STEP_STATUS" != 0 ]; then
+    # Only fixed script names and validated options reach this point.
+    retry_commands="$retry_commands
+  ~/.dotfiles/bootstrap/$script_name${*:+ $*}"
   fi
-  fail "$script_name failed with status $status"
+}
+
+# A failed link for another app need not block the GUI installers. They
+# require the managed layout and real runtime directories, not foreign links.
+herdr_layout_is_linked() {
+  app_dir=${HERDR_APP_HOME:-$XDG_CONFIG_HOME/herdr-app}
+  for directory in "$app_dir" "$app_dir/layouts" "$app_dir/mods"; do
+    if [ ! -d "$directory" ] || [ -L "$directory" ]; then return 1; fi
+  done
+  symlink_points_to_path "$app_dir/layouts/dev.json" "$DOTFILES_DIR/.config/herdr-app/layouts/dev.json"
 }
 
 main() {
@@ -99,10 +110,23 @@ main() {
   run_category 'Terminal and editor tools' terminal-tools.sh
   run_category 'Coding agents' coding-agents.sh
   run_category 'Dotfile links' link-dotfiles.sh
-  run_category 'Herdr Neovim GUI setup' herdr-nvim.sh
-  run_category 'Herdr Gitview GUI setup' herdr-gitview.sh
+  if [ "$STEP_STATUS" = 0 ] || herdr_layout_is_linked; then
+    run_category 'Herdr Neovim GUI setup' herdr-nvim.sh
+    if [ "$STEP_STATUS" = 0 ]; then
+      run_category 'Herdr Gitview GUI setup' herdr-gitview.sh
+    else
+      warn 'Skipping Herdr Gitview: Herdr Neovim setup failed'
+    fi
+  else
+    warn 'Skipping Herdr GUI setup: the managed layout is unavailable'
+  fi
   run_category 'Installation verification' verify.sh
 
+  if [ -n "$retry_commands" ]; then
+    printf '\nAfter fixing the errors above, retry the failed categories:%s\n' "$retry_commands" >&2
+    hint 'Rerun the original bootstrap command to include skipped dependencies and verify the result.'
+  fi
+  finish_steps 'Bootstrap'
   info 'Next steps'
   if [ "$PLATFORM" = omarchy ]; then
     printf '%s\n' '1. Open a new terminal.' '2. Run claude, codex, opencode, and pi once to install and authenticate them.'

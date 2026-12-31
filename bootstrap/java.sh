@@ -17,8 +17,10 @@ install_java_tools() {
   info "Ensuring Java development tools are installed on $PLATFORM"
   case $PLATFORM in
     macos)
-      ensure_bootstrap_packages brew-formula java
-      jdk_source="$(brew --prefix openjdk@25)/libexec/openjdk.jdk"
+      run_step 'Java packages' ensure_bootstrap_packages brew-formula java
+      jdk_prefix=$(brew --prefix openjdk@25)
+      jdk_source="$jdk_prefix/libexec/openjdk.jdk"
+      [ -d "$jdk_source" ] || fail "JDK not found: $jdk_source"
       jdk_destination=/Library/Java/JavaVirtualMachines/openjdk-25.jdk
       if [ -L "$jdk_destination" ] && [ "$(readlink "$jdk_destination")" = "$jdk_source" ]; then
         :
@@ -53,6 +55,7 @@ main() {
 
   bootstrap_init
   install_java_tools
+  finish_steps 'Java tools'
   set_java_environment
   require_command java
   require_command javac

@@ -74,11 +74,11 @@ verified_download() {
   verified_temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-container-download.XXXXXX")
   verified_download_path="$verified_temp_dir/download"
   verified_checksum_file="$verified_temp_dir/download.sha256"
-  if ! curl -fsSL "$download_url" -o "$verified_download_path"; then
+  if ! download -fsSL "$download_url" -o "$verified_download_path"; then
     rm -rf "$verified_temp_dir"
     fail "failed to download $label"
   fi
-  if ! curl -fsSL "$checksum_url" -o "$verified_checksum_file"; then
+  if ! download -fsSL "$checksum_url" -o "$verified_checksum_file"; then
     rm -rf "$verified_temp_dir"
     fail "failed to download the $label checksum"
   fi
@@ -94,7 +94,7 @@ verified_download() {
     fail "$label did not publish a valid SHA-256 checksum"
   fi
   printf '%s  %s\n' "$expected_checksum" download >"$verified_temp_dir/checksum"
-  if ! (cd "$verified_temp_dir" && sha256sum -c checksum); then
+  if ! check_download "$verified_temp_dir" sha256sum; then
     rm -rf "$verified_temp_dir"
     fail "$label checksum verification failed"
   fi
@@ -123,7 +123,7 @@ install_verified_binary() {
 install_linux_kubectl() {
   command -v kubectl >/dev/null 2>&1 && return
   architecture=$(linux_release_architecture)
-  kubectl_version=$(curl -fsSL https://dl.k8s.io/release/stable.txt)
+  kubectl_version=$(download -fsSL https://dl.k8s.io/release/stable.txt)
   valid_release_version "$kubectl_version" || fail 'could not determine the current stable kubectl release'
   kubectl_url="https://dl.k8s.io/release/$kubectl_version/bin/linux/$architecture/kubectl"
   install_verified_binary kubectl kubectl "$kubectl_url" "$kubectl_url.sha256"
@@ -133,7 +133,7 @@ install_linux_minikube() {
   command -v minikube >/dev/null 2>&1 && return
   architecture=$(linux_release_architecture)
   metadata=$(mktemp "${TMPDIR:-/tmp}/dotfiles-minikube-release.XXXXXX")
-  curl -fsSL https://api.github.com/repos/kubernetes/minikube/releases/latest -o "$metadata"
+  download -fsSL https://api.github.com/repos/kubernetes/minikube/releases/latest -o "$metadata"
   minikube_version=$(jq -er '.tag_name' "$metadata") || {
     rm -f "$metadata"
     fail 'could not determine the latest Minikube release'
@@ -149,7 +149,7 @@ install_linux_helm() {
   architecture=$(linux_release_architecture)
   temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-helm.XXXXXX")
   metadata="$temp_dir/release.json"
-  curl -fsSL https://api.github.com/repos/helm/helm/releases/latest -o "$metadata"
+  download -fsSL https://api.github.com/repos/helm/helm/releases/latest -o "$metadata"
   helm_version=$(jq -er '.tag_name' "$metadata") || {
     rm -rf "$temp_dir"
     fail 'could not determine the latest Helm release'
@@ -183,9 +183,9 @@ install_linux_kubernetes_tools() {
     ubuntu) ensure_ubuntu_packages ca-certificates curl jq ;;
     fedora) ensure_fedora_packages ca-certificates curl jq ;;
   esac
-  install_linux_kubectl
-  install_linux_helm
-  install_linux_minikube
+  run_step kubectl install_linux_kubectl
+  run_step helm install_linux_helm
+  run_step minikube install_linux_minikube
 }
 
 ubuntu_has_vendor_docker_packages() {
@@ -224,6 +224,7 @@ ensure_macos_docker_plugin() {
   plugin_name=$2
   formula_name=$3
 
+  require_command docker
   docker "$subcommand" version >/dev/null 2>&1 && return
   plugin_source="$(brew --prefix)/lib/docker/cli-plugins/$plugin_name"
   [ -e "$plugin_source" ] || fail "Homebrew did not install the $plugin_name Docker plugin"
@@ -242,9 +243,9 @@ ensure_macos_docker_plugin() {
 install_macos_tools() {
   case $CONTAINER_RUNTIME in
     docker)
-      ensure_bootstrap_packages brew-formula docker
-      ensure_macos_docker_plugin compose docker-compose docker-compose
-      ensure_macos_docker_plugin buildx docker-buildx docker-buildx
+      run_step docker ensure_bootstrap_packages brew-formula docker
+      run_step docker-compose ensure_macos_docker_plugin compose docker-compose docker-compose
+      run_step docker-buildx ensure_macos_docker_plugin buildx docker-buildx docker-buildx
       ;;
     podman)
       ensure_bootstrap_packages brew-formula podman
@@ -252,7 +253,7 @@ install_macos_tools() {
   esac
 }
 
-install_fedora_tools() {
+install_fedora_runtime() {
   case $CONTAINER_RUNTIME in
     docker)
       if ! { command -v docker >/dev/null 2>&1 &&
@@ -270,6 +271,10 @@ install_fedora_tools() {
       ensure_bootstrap_packages system podman
       ;;
   esac
+}
+
+install_fedora_tools() {
+  run_step "$CONTAINER_RUNTIME" install_fedora_runtime
   install_linux_kubernetes_tools
 }
 
@@ -366,7 +371,7 @@ install_container_tools() {
       install_macos_tools
       ;;
     ubuntu)
-      install_ubuntu_runtime
+      run_step "$CONTAINER_RUNTIME" install_ubuntu_runtime
       install_linux_kubernetes_tools
       ;;
     fedora)
@@ -385,7 +390,8 @@ main() {
   parse_arguments "$@"
   bootstrap_init
   install_container_tools
-  verify_container_tools
+  run_step verification verify_container_tools
+  finish_steps 'Container tools'
   print_next_steps
 }
 

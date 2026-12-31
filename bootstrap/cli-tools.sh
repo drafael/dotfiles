@@ -42,7 +42,7 @@ install_ubuntu_yazi() {
   source_entry='deb [signed-by=/usr/share/keyrings/yazi-keyring.gpg] https://yazi-rs.github.io/builds/ stable main'
 
   if [ ! -s "$keyring" ]; then
-    curl -fsSL https://yazi-rs.github.io/builds/yazi-keyring.gpg | sudo tee "$keyring" >/dev/null
+    download -fsSL https://yazi-rs.github.io/builds/yazi-keyring.gpg | sudo tee "$keyring" >/dev/null
   fi
   if ! grep -Fqx "$source_entry" "$source_list" 2>/dev/null; then
     printf '%s\n' "$source_entry" | sudo tee "$source_list" >/dev/null
@@ -99,33 +99,37 @@ install_linux_mdc() {
   install_github_release_archive 'Midday Commander' kooler/MiddayCommander MiddayCommander_ "_linux_${release_arch}.tar.gz" mdc
 }
 
+install_macos_media_tool() {
+  ensure_brew_formulas "$1"
+  refresh_standard_paths
+  command -v "$2" >/dev/null 2>&1 || brew link --force --overwrite "$1"
+}
+
 install_macos_cli_tools() {
-  ensure_bootstrap_packages brew-formula cli
+  run_step 'CLI packages' ensure_bootstrap_packages brew-formula cli
 
   if ! command -v ffmpeg >/dev/null 2>&1; then
-    ensure_brew_formulas ffmpeg-full
-    refresh_standard_paths
-    command -v ffmpeg >/dev/null 2>&1 || brew link --force --overwrite ffmpeg-full
+    run_step ffmpeg install_macos_media_tool ffmpeg-full ffmpeg
   fi
   if ! command -v magick >/dev/null 2>&1 && ! command -v convert >/dev/null 2>&1; then
-    ensure_brew_formulas imagemagick-full
-    refresh_standard_paths
-    command -v magick >/dev/null 2>&1 || brew link --force --overwrite imagemagick-full
+    run_step imagemagick install_macos_media_tool imagemagick-full magick
   fi
 }
 
 install_ubuntu_cli_tools() {
-  ensure_bootstrap_packages system prerequisites
-  sudo add-apt-repository -y universe
-  ensure_bootstrap_packages system cli
+  run_step prerequisites ensure_bootstrap_packages system prerequisites
+  run_step universe sudo add-apt-repository -y universe
+  run_step 'CLI packages' ensure_bootstrap_packages system cli
 
-  install_ubuntu_glab
-  install_starship
-  install_ubuntu_yazi
-  install_optional_ubuntu_resvg
-  install_linux_lazygit
-  install_linux_mdc
-  link_path /usr/bin/fdfind "$HOME/.local/bin/fd"
+  run_step glab install_ubuntu_glab
+  run_step starship install_starship
+  run_step yazi install_ubuntu_yazi
+  run_step resvg install_optional_ubuntu_resvg
+  run_step lazygit install_linux_lazygit
+  run_step mdc install_linux_mdc
+  if [ -x /usr/bin/fdfind ]; then
+    run_step fd link_path /usr/bin/fdfind "$HOME/.local/bin/fd"
+  fi
 }
 
 install_fedora_yazi() {
@@ -138,14 +142,14 @@ install_fedora_yazi() {
   asset="yazi-${release_arch}-unknown-linux-gnu.zip"
   temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-yazi.XXXXXX")
   metadata="$temp_dir/release.json"
-  curl -fsSL https://api.github.com/repos/sxyazi/yazi/releases/latest -o "$metadata"
+  download -fsSL https://api.github.com/repos/sxyazi/yazi/releases/latest -o "$metadata"
   asset_url=$(jq -er --arg name "$asset" '.assets[] | select(.name == $name) | .browser_download_url' "$metadata") ||
     fail "Yazi release asset not found: $asset"
   asset_digest=$(jq -er --arg name "$asset" '.assets[] | select(.name == $name) | .digest | select(type == "string" and test("^sha256:[0-9a-fA-F]{64}$"))' "$metadata") ||
     fail "Yazi release asset has no SHA-256 digest: $asset"
-  curl -fsSL "$asset_url" -o "$temp_dir/$asset"
+  download -fsSL "$asset_url" -o "$temp_dir/$asset"
   printf '%s  %s\n' "${asset_digest#sha256:}" "$asset" >"$temp_dir/checksum"
-  (cd "$temp_dir" && sha256sum -c checksum)
+  check_download "$temp_dir" sha256sum
   unzip -q "$temp_dir/$asset" -d "$temp_dir/extracted"
   release_dir="$temp_dir/extracted/${asset%.zip}"
   if [ ! -f "$release_dir/yazi" ] || [ ! -f "$release_dir/ya" ]; then
@@ -161,27 +165,27 @@ install_fedora_yazi() {
 }
 
 install_fedora_cli_tools() {
-  ensure_bootstrap_packages system cli
-  command -v wget >/dev/null 2>&1 || ensure_fedora_packages wget1-wget
-  command -v ffmpeg >/dev/null 2>&1 || ensure_fedora_packages ffmpeg-free
-  install_starship
-  install_fedora_yazi
-  install_linux_lazygit
-  install_linux_mdc
+  run_step 'CLI packages' ensure_bootstrap_packages system cli
+  command -v wget >/dev/null 2>&1 || run_step wget ensure_fedora_packages wget1-wget
+  command -v ffmpeg >/dev/null 2>&1 || run_step ffmpeg ensure_fedora_packages ffmpeg-free
+  run_step starship install_starship
+  run_step yazi install_fedora_yazi
+  run_step lazygit install_linux_lazygit
+  run_step mdc install_linux_mdc
   if ! command -v resvg >/dev/null 2>&1; then
     warn 'resvg is unavailable from the Fedora repositories; Yazi SVG previews will be unavailable'
   fi
 }
 
 install_arch_cli_tools() {
-  ensure_bootstrap_packages system cli
-  install_linux_mdc
+  run_step 'CLI packages' ensure_bootstrap_packages system cli
+  run_step mdc install_linux_mdc
 }
 
 install_omarchy_cli_tools() {
-  ensure_bootstrap_packages system cli
-  command -v gh >/dev/null 2>&1 || omarchy-mise-install gh
-  install_linux_mdc
+  run_step 'CLI packages' ensure_bootstrap_packages system cli
+  command -v gh >/dev/null 2>&1 || run_step gh omarchy-mise-install gh
+  run_step mdc install_linux_mdc
 }
 
 verify_cli_commands() {
@@ -209,10 +213,11 @@ install_cli_tools() {
     omarchy) install_omarchy_cli_tools ;;
   esac
   if [ "$PLATFORM" != macos ]; then
-    install_linux_diffbandit
+    run_step diffbandit install_linux_diffbandit
   fi
   refresh_standard_paths
-  verify_cli_commands
+  run_step verification verify_cli_commands
+  finish_steps 'CLI tools'
 }
 
 main() {

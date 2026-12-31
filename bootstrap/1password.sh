@@ -57,7 +57,7 @@ verify_vendor_key() {
   fingerprint=$(gpg --show-keys --with-colons "$key_file" 2>/dev/null |
     awk -F: '$1 == "pub" { keys++ } $1 == "fpr" && !fingerprint { fingerprint = $10 } END { if (keys == 1) print fingerprint }')
   [ "$fingerprint" = "$ONEPASSWORD_FINGERPRINT" ] ||
-    fail "1Password signing key fingerprint mismatch: ${fingerprint:-not available}"
+    fail "1Password signing key fingerprint mismatch: ${fingerprint:-not available}. Verify the fingerprint against 1Password's official instructions before retrying; do not import an unverified key."
 }
 
 install_ubuntu_repository() {
@@ -81,7 +81,7 @@ install_ubuntu_repository() {
 
   temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-onepassword.XXXXXX")
   trap 'rm -rf "$temp_dir"' EXIT HUP INT TERM
-  curl --proto '=https' --proto-redir '=https' -fsSL "$ONEPASSWORD_KEY_URL" -o "$temp_dir/1password.asc"
+  download --proto '=https' --proto-redir '=https' -fsSL "$ONEPASSWORD_KEY_URL" -o "$temp_dir/1password.asc"
   verify_vendor_key "$temp_dir/1password.asc"
 
   if [ -e "$keyring" ]; then
@@ -114,7 +114,7 @@ install_ubuntu_repository() {
 
   # Follow the vendor's debsig policy as well as APT repository signature checks.
   if [ ! -f "$policy_dir/1password.pol" ]; then
-    curl --proto '=https' --proto-redir '=https' -fsSL https://downloads.1password.com/linux/debian/debsig/1password.pol -o "$temp_dir/1password.pol"
+    download --proto '=https' --proto-redir '=https' -fsSL https://downloads.1password.com/linux/debian/debsig/1password.pol -o "$temp_dir/1password.pol"
     sudo install -d -m 0755 "$policy_dir"
     sudo install -m 0644 "$temp_dir/1password.pol" "$policy_dir/1password.pol"
   fi
@@ -131,10 +131,10 @@ install_ubuntu_repository() {
 
 install_macos() {
   if need_desktop; then
-    ensure_brew_casks 1password
+    run_step 1password ensure_brew_casks 1password
   fi
   if need_cli; then
-    ensure_brew_casks 1password-cli
+    run_step 1password-cli ensure_brew_casks 1password-cli
   fi
 }
 
@@ -165,7 +165,7 @@ verify_macos_installation() {
 
 current_cli_release_version() {
   release_file=$1
-  curl --proto '=https' --proto-redir '=https' -fsSL --max-time 15 \
+  download --proto '=https' --proto-redir '=https' -fsSL --max-time 15 \
     https://app-updates.agilebits.com/check/1/0/CLI2/en/2000001/N -o "$release_file" &&
     jq -er '.version | select(type == "string" and test("^[0-9]+[.][0-9]+[.][0-9]+$"))' "$release_file"
 }
@@ -237,7 +237,7 @@ install_ubuntu() {
   for package_name in "$@"; do
     verify_ubuntu_candidate "$package_name"
   done
-  sudo apt-get install -y "$@"
+  install_package_batch ubuntu "$*" sudo apt-get install -y
 }
 
 install_fedora_repository() {
@@ -256,7 +256,7 @@ install_fedora_repository() {
   rpm_repo=/etc/yum.repos.d/1password.repo
   temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-onepassword-rpm.XXXXXX")
   trap 'rm -rf "$temp_dir"' EXIT HUP INT TERM
-  curl --proto '=https' --proto-redir '=https' -fsSL "$ONEPASSWORD_KEY_URL" -o "$temp_dir/1password.asc"
+  download --proto '=https' --proto-redir '=https' -fsSL "$ONEPASSWORD_KEY_URL" -o "$temp_dir/1password.asc"
   verify_vendor_key "$temp_dir/1password.asc"
   if [ -e "$rpm_key" ]; then
     verify_vendor_key "$rpm_key"
@@ -311,7 +311,7 @@ install_fedora() {
     sudo dnf -y --repo=1password repoquery --available --queryformat '%{name}\n' "$package_name" | grep -Fxq "$package_name" ||
       fail "1Password RPM repository does not provide $package_name for $repo_arch"
   done
-  sudo dnf install -y --from-repo=1password "$@"
+  install_package_batch fedora "$*" sudo dnf install -y --from-repo=1password
 }
 
 vendor_architecture() {
@@ -323,15 +323,15 @@ vendor_architecture() {
 }
 
 verify_vendor_signature() {
-  gpgv --keyring "$temp_dir/vendor.gpg" "$1" "$2" || fail "1Password signature verification failed for $2"
+  gpgv --keyring "$temp_dir/vendor.gpg" "$1" "$2" || fail "1Password signature verification failed for $2. Do not install it. Retry with a fresh download and verify the vendor signing key if it fails again."
 }
 
 install_vendor_desktop() {
   archive="$temp_dir/1password.tar.gz"
   download_base="https://downloads.1password.com/linux/tar/stable/$vendor_arch/1password-latest.tar.gz"
   info "Installing signed 1Password desktop release for $vendor_arch"
-  curl --proto '=https' --proto-redir '=https' -fsSL "$download_base" -o "$archive"
-  curl --proto '=https' --proto-redir '=https' -fsSL "$download_base.sig" -o "$archive.sig"
+  download --proto '=https' --proto-redir '=https' -fsSL "$download_base" -o "$archive"
+  download --proto '=https' --proto-redir '=https' -fsSL "$download_base.sig" -o "$archive.sig"
   verify_vendor_signature "$archive.sig" "$archive"
 
   mkdir "$temp_dir/extracted"
@@ -356,7 +356,7 @@ install_vendor_cli() {
     fail 'could not determine the current stable 1Password CLI version'
   cli_zip="op_linux_${cli_arch}_v${cli_version}.zip"
   info "Installing signed 1Password CLI $cli_version for $cli_arch"
-  curl --proto '=https' --proto-redir '=https' -fsSL \
+  download --proto '=https' --proto-redir '=https' -fsSL \
     "https://cache.agilebits.com/dist/1P/op2/pkg/v${cli_version}/$cli_zip" -o "$temp_dir/cli.zip"
   unzip -p "$temp_dir/cli.zip" op >"$temp_dir/op"
   unzip -p "$temp_dir/cli.zip" op.sig >"$temp_dir/op.sig"
@@ -412,17 +412,17 @@ install_vendor_linux() {
   require_command gpgv
   temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-onepassword-vendor.XXXXXX")
   trap 'rm -rf "$temp_dir"' EXIT HUP INT TERM
-  curl --proto '=https' --proto-redir '=https' -fsSL "$ONEPASSWORD_KEY_URL" -o "$temp_dir/1password.asc"
+  download --proto '=https' --proto-redir '=https' -fsSL "$ONEPASSWORD_KEY_URL" -o "$temp_dir/1password.asc"
   verify_vendor_key "$temp_dir/1password.asc"
   gpg --batch --yes --dearmor -o "$temp_dir/vendor.gpg" "$temp_dir/1password.asc"
 
   if need_desktop; then
-    install_vendor_desktop
+    run_step 1password install_vendor_desktop
   fi
   if need_cli; then
-    install_vendor_cli
+    run_step 1password-cli install_vendor_cli
   fi
-  if [ "$CLI_ONLY" = false ]; then
+  if [ "$FIRST_FAILURE" = 0 ] && [ "$CLI_ONLY" = false ]; then
     configure_vendor_cli_integration
   fi
   rm -rf "$temp_dir"
@@ -462,6 +462,7 @@ main() {
     arch) install_vendor_linux ;;
     omarchy) install_omarchy ;;
   esac
+  finish_steps 1Password
   require_command op
   if [ "$CLI_ONLY" = false ] && need_desktop; then
     fail '1Password desktop was not installed'

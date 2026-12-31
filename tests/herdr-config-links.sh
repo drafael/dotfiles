@@ -182,6 +182,36 @@ backup=$(find "$HOME/.dotfiles-backups" -name config.toml -print)
 [ "$(readlink "$backup")" = "$HOME/local.toml" ]
 grep -Fxq 'local target' "$HOME/local.toml"
 
+# A failed backup must stop that link before ln can write inside the existing
+# directory, but not prevent linking a later independent destination.
+fixture backup-failure
+mkdir "$HOME/.config/blocked" "$work/repository/.config/blocked"
+printf 'cannot create backup directory\n' >"$HOME/.dotfiles-backups"
+if run_bootstrap; then exit 1; fi
+grep -Fq 'blocked failed' "$work/error"
+grep -Fq "blocks directory creation: $HOME/.dotfiles-backups" "$work/error"
+grep -Fq 'back it up and move it aside' "$work/error"
+[ ! -L "$HOME/.config/blocked" ]
+[ ! -L "$HOME/.config/blocked/blocked" ]
+[ -L "$HOME/.config/ordinary" ]
+rmdir "$work/repository/.config/blocked"
+
+# A link can fail after its original destination has already been moved.
+fixture link-failure
+printf 'my settings\n' >"$HOME/.config/ordinary"
+cat >"$work/bin/ln" <<'EOF'
+#!/bin/sh
+if [ "$3" = "$HOME/.config/ordinary" ]; then exit 17; fi
+exec /bin/ln "$@"
+EOF
+chmod +x "$work/bin/ln"
+if run_bootstrap; then exit 1; fi
+rm "$work/bin/ln"
+backup=$(find "$HOME/.dotfiles-backups" -name ordinary -print)
+grep -Fxq 'my settings' "$backup"
+grep -Fq "Your original is at $backup" "$work/error"
+grep -Fq "Restore it only if $HOME/.config/ordinary is absent" "$work/error"
+
 for conflict in symlink dangling-link file; do
   fixture "directory-$conflict"
   case $conflict in
@@ -198,6 +228,8 @@ for conflict in symlink dangling-link file; do
     exit 1
   fi
   grep -Fq 'Herdr configuration directory must be a real directory' "$work/error"
+  [ -L "$HOME/.config/ordinary" ]
+  [ -L "$HOME/.config/herdr-app/layouts/dev.json" ]
   [ ! -d "$HOME/.dotfiles-backups" ]
   case $conflict in
     symlink)

@@ -26,7 +26,7 @@ ensure_javascript_prerequisite() {
     return
   fi
   info 'JavaScript tooling is required for npm-based coding agents'
-  "$BOOTSTRAP_DIR/javascript.sh"
+  run_step javascript.sh "$BOOTSTRAP_DIR/javascript.sh"
   refresh_standard_paths
   require_command npm
 }
@@ -149,10 +149,12 @@ EOF
   ensure_real_directory "$pi_extensions"
   while IFS= read -r extension_file; do
     [ -n "$extension_file" ] || continue
-    link_path_resolved "$HARNESS_DIR/$extension_file" "$pi_extensions/${extension_file##*/}"
+    run_step "${extension_file##*/}" link_path_resolved "$HARNESS_DIR/$extension_file" "$pi_extensions/${extension_file##*/}"
   done <<EOF
 $extension_files
 EOF
+
+  finish_steps 'Pi extensions'
 
   # Renames/removals need an explicit retirement decision, never a file sweep.
   for extension_entry in "$pi_extensions"/*.ts "$pi_extensions"/*.js; do
@@ -164,41 +166,47 @@ EOF
 
 link_harness_configuration() {
   info 'Linking coding harness configuration'
-  link_harness_extensions
-  link_path_resolved "$HARNESS_DIR/skills" "$HOME/.agents/skills"
-  link_path_resolved "$HARNESS_DIR/.claude/skills" "$HOME/.claude/skills"
-  link_path_resolved "$HARNESS_DIR/.pi/agent/themes" "$HOME/.pi/agent/themes"
-  if [ -d "$HARNESS_DIR/.pi/agent/prompts" ]; then
-    link_path_resolved "$HARNESS_DIR/.pi/agent/prompts" "$HOME/.pi/agent/prompts"
-  else
-    warn "harness prompts directory not found; skipping shared Pi prompts: $HARNESS_DIR/.pi/agent/prompts"
+  select_backup_dir
+  run_step extensions link_harness_extensions
+  extensions_status=$STEP_STATUS
+  run_step 'Agent skills' link_path_resolved "$HARNESS_DIR/skills" "$HOME/.agents/skills"
+  run_step 'Claude skills' link_path_resolved "$HARNESS_DIR/.claude/skills" "$HOME/.claude/skills"
+  # Pi's extension preflight also checks that its agent directory is safe.
+  if [ "$extensions_status" = 0 ]; then
+    run_step themes link_path_resolved "$HARNESS_DIR/.pi/agent/themes" "$HOME/.pi/agent/themes"
+    if [ -d "$HARNESS_DIR/.pi/agent/prompts" ]; then
+      run_step prompts link_path_resolved "$HARNESS_DIR/.pi/agent/prompts" "$HOME/.pi/agent/prompts"
+    else
+      warn "harness prompts directory not found; skipping shared Pi prompts: $HARNESS_DIR/.pi/agent/prompts"
+    fi
+    if [ -f "$HARNESS_DIR/.pi/agent/stt.json" ]; then
+      run_step stt.json link_path_resolved "$HARNESS_DIR/.pi/agent/stt.json" "$HOME/.pi/agent/stt.json"
+    else
+      warn "harness stt.json not found; update $HARNESS_DIR to enable shared Pi Voice STT configuration"
+    fi
+    run_step 'Pi AGENTS.md' link_path_resolved "$HARNESS_DIR/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"
   fi
-  if [ -f "$HARNESS_DIR/.pi/agent/stt.json" ]; then
-    link_path_resolved "$HARNESS_DIR/.pi/agent/stt.json" "$HOME/.pi/agent/stt.json"
-  else
-    warn "harness stt.json not found; update $HARNESS_DIR to enable shared Pi Voice STT configuration"
-  fi
-  link_path_resolved "$HARNESS_DIR/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"
-  link_path_resolved "$HARNESS_DIR/AGENTS.md" "$HOME/.agents/AGENTS.md"
-  link_path_resolved "$HARNESS_DIR/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
+  run_step AGENTS.md link_path_resolved "$HARNESS_DIR/AGENTS.md" "$HOME/.agents/AGENTS.md"
+  run_step CLAUDE.md link_path_resolved "$HARNESS_DIR/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
+  finish_steps 'Harness links'
 }
 
 provision_harness() {
   ensure_harness_checkout
   link_harness_configuration
-  if [ -n "$BACKUP_DIR" ]; then
+  if [ -d "$BACKUP_DIR" ]; then
     printf 'Existing harness configuration was saved under %s\n' "$BACKUP_DIR"
   fi
 }
 
 upgrade_opencode() {
-  opencode upgrade "$@" || fail "OpenCode migration failed; backup: $opencode_migration_backup"
+  opencode upgrade "$@" || fail "OpenCode migration failed; backup: $opencode_migration_backup. Check command -v opencode and opencode --version. Repair the existing installation before retrying; keep the backup until V2 works."
   hash -r 2>/dev/null || true
   # V1 can exit zero after an installation failure. Check the active command.
   opencode_version=$(opencode --version) || fail "OpenCode is unavailable after migration; backup: $opencode_migration_backup"
 }
 
-install_agents() {
+install_herdr() {
   if ! command -v herdr >/dev/null 2>&1; then
     case $PLATFORM in
       macos)
@@ -212,7 +220,9 @@ install_agents() {
     esac
     require_command herdr
   fi
+}
 
+install_herdr_app() {
   if ! command -v herdr-app >/dev/null 2>&1; then
     case $PLATFORM in
       macos)
@@ -226,21 +236,18 @@ install_agents() {
     esac
     require_command herdr-app
   fi
+}
 
-  if [ "$PLATFORM" = omarchy ]; then
-    info 'Keeping Omarchy coding-agent launchers'
-    command -v codex >/dev/null 2>&1 || omarchy-mise-install codex
-    return
-  fi
-
-  ensure_curl
-  ensure_javascript_prerequisite
-
+install_claude() {
   if ! command -v claude >/dev/null 2>&1; then
+    ensure_curl
     download_installer 'Claude Code' /bin/bash https://claude.ai/install.sh
   fi
+}
 
+install_opencode() {
   if ! command -v opencode >/dev/null 2>&1; then
+    ensure_curl
     download_installer OpenCode /bin/bash https://opencode.ai/v2/install --no-modify-path
     require_command opencode
   fi
@@ -292,18 +299,45 @@ install_agents() {
       ;;
     *) fail "unrecognized OpenCode version: $opencode_version" ;;
   esac
+}
 
+install_pi() {
   if ! command -v pi >/dev/null 2>&1; then
+    ensure_curl
     download_installer Pi sh https://pi.dev/install.sh
     refresh_standard_paths
     require_command pi
   fi
+}
 
+install_codex() {
   if ! command -v codex >/dev/null 2>&1; then
+    ensure_javascript_prerequisite
     info 'Installing Codex CLI'
-    npm install --global @openai/codex@latest
+    install_npm_global @openai/codex@latest
     reshim_mise_if_available
+    finish_steps 'Codex prerequisites'
   fi
+}
+
+install_agents() {
+  run_step herdr install_herdr
+  run_step herdr-app install_herdr_app
+  if [ "$PLATFORM" = omarchy ]; then
+    info 'Keeping Omarchy coding-agent launchers'
+    command -v codex >/dev/null 2>&1 || run_step codex omarchy-mise-install codex
+  else
+    for agent in claude opencode pi codex; do
+      run_step "$agent" "install_$agent"
+    done
+  fi
+}
+
+agent_failed() {
+  case " $failed_agents " in
+    *" $1 "*) return 0 ;;
+    *) return 1 ;;
+  esac
 }
 
 ensure_revdiff_prerequisites() {
@@ -354,9 +388,10 @@ install_claude_revdiff_plugins() {
     plugin_id="$plugin_name@revdiff"
     if ! command_output_contains "$plugin_id" claude plugin list --json; then
       info "Installing $plugin_id for Claude Code"
-      claude plugin install --scope user --yes "$plugin_id"
+      run_step "$plugin_id" claude plugin install --scope user --yes "$plugin_id"
     fi
   done
+  finish_steps 'Claude plugins'
 }
 
 install_codex_revdiff_plugins() {
@@ -369,9 +404,10 @@ install_codex_revdiff_plugins() {
     plugin_id="$plugin_name@revdiff"
     if ! command_output_contains "$plugin_id" codex plugin list --json; then
       info "Installing $plugin_id for Codex"
-      codex plugin add "$plugin_id"
+      run_step "$plugin_id" codex plugin add "$plugin_id"
     fi
   done
+  finish_steps 'Codex plugins'
 }
 
 install_pi_package() {
@@ -382,15 +418,22 @@ install_pi_package() {
     return
   fi
   info "Installing $package_label for Pi"
-  pi install "$package_source"
+  pi install "$package_source" || {
+    package_status=$?
+    hint "Check pi list for a partial $package_label install and verify access to the package source. Retry separately with: pi install $package_source"
+    return "$package_status"
+  }
 }
 
 install_pi_packages() {
-  install_pi_package RevDiff revdiff "$REVDIFF_URL"
-  install_pi_package pi-subagents pi-subagents npm:pi-subagents
-  install_pi_package pi-web-access pi-web-access npm:pi-web-access
-  install_pi_package pi-intercom pi-intercom npm:pi-intercom
-  install_pi_package pi-voice-stt pi-voice-stt npm:pi-voice-stt
+  require_command pi
+  if [ "${revdiff_status:-0}" = 0 ]; then
+    run_step RevDiff install_pi_package RevDiff revdiff "$REVDIFF_URL"
+  fi
+  for package in pi-subagents pi-web-access pi-intercom pi-voice-stt; do
+    run_step "$package" install_pi_package "$package" "$package" "npm:$package"
+  done
+  finish_steps 'Pi packages'
 }
 
 install_herdr_pi_integration() {
@@ -650,16 +693,38 @@ install_opencode_revdiff_integration() {
 }
 
 install_revdiff_integrations() {
+  if [ "$revdiff_status" = 0 ]; then
+    run_step 'RevDiff plugins' install_revdiff_plugins
+  fi
+  if ! agent_failed pi; then
+    run_step 'Pi packages' install_pi_packages
+  fi
+  finish_steps 'Agent plugins'
+}
+
+install_revdiff_plugins() {
   ensure_revdiff_prerequisites
   ensure_git
-  for agent in claude codex opencode pi; do
-    require_command "$agent"
+  for agent in claude codex opencode; do
+    if agent_failed "$agent"; then continue; fi
+    if ! command -v "$agent" >/dev/null 2>&1; then
+      run_step "$agent" require_command "$agent"
+    elif [ "$agent" = opencode ]; then
+      run_step opencode install_opencode_revdiff_integration
+    else
+      run_step "$agent" "install_${agent}_revdiff_plugins"
+    fi
   done
+  finish_steps 'RevDiff integrations'
+}
 
-  install_claude_revdiff_plugins
-  install_codex_revdiff_plugins
-  install_pi_packages
-  install_opencode_revdiff_integration
+install_herdr_integrations() {
+  for herdr_agent in pi codex claude opencode copilot; do
+    if agent_failed "$herdr_agent"; then continue; fi
+    if [ "$herdr_agent" = pi ] && [ "$harness_status" != 0 ]; then continue; fi
+    run_step "$herdr_agent" "install_herdr_${herdr_agent}_integration"
+  done
+  finish_steps 'Herdr integration setup'
 }
 
 main() {
@@ -671,27 +736,18 @@ main() {
 
   bootstrap_init
   install_agents
-  install_revdiff
-  install_revdiff_integrations
-  provision_harness
-  herdr_result=0
-  herdr_failures=''
-  for herdr_agent in pi codex claude opencode copilot; do
-    # Isolate fail/exit and keep errexit inside each integration. Calling the
-    # subshell in an if/|| condition would disable errexit within its function.
-    set +e
-    (set -e; "install_herdr_${herdr_agent}_integration")
-    herdr_status=$?
-    set -e
-    if [ "$herdr_status" != 0 ]; then
-      if [ "$herdr_result" = 0 ]; then herdr_result=$herdr_status; fi
-      herdr_failures="${herdr_failures}${herdr_failures:+ }$herdr_agent"
-    fi
-  done
-  if [ "$herdr_result" != 0 ]; then
-    warn "Herdr integration setup failed for: $herdr_failures; all remaining integrations were attempted"
+  # Only agent names are recorded so far. Don't run integrations against a
+  # failed or partially migrated installation, even if its binary still exists.
+  failed_agents=$FAILED_STEPS
+  run_step RevDiff install_revdiff
+  revdiff_status=$STEP_STATUS
+  run_step 'Agent plugins' install_revdiff_integrations
+  run_step harness provision_harness
+  harness_status=$STEP_STATUS
+  if ! agent_failed herdr; then
+    run_step 'Herdr integrations' install_herdr_integrations
   fi
-  return "$herdr_result"
+  finish_steps 'Coding agents'
 }
 
 main "$@"

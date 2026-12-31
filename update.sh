@@ -104,11 +104,23 @@ report_command_failure() {
   failure_message=$2
   shift 2
   if grep -Eiq 'untrusted|trust.*(required|approval)' "$@"; then
-    report SKIPPED "$failure_target" 'tap or source trust requires separate approval'
-  elif grep -Eiq 'requires? (sudo|root|.*password|.*administrator)|sudo.*(disabled|password|not permitted)|permission denied|EACCES|E401|ENEEDAUTH|authentication (required|failed)|terminal prompts disabled|could not read Username|host key verification failed' "$@"; then
-    report SKIPPED "$failure_target" 'authentication or write permission required'
+    report SKIPPED "$failure_target" 'tap or source trust requires separate approval; verify the publisher before approving it interactively'
+  elif grep -Eiq 'host key verification failed' "$@"; then
+    report SKIPPED "$failure_target" 'SSH host key verification failed; confirm the host fingerprint with the provider before updating known_hosts'
+  elif grep -Eiq 'requires? (sudo|root|.*password|.*administrator)|sudo.*(disabled|password|not permitted)|permission denied|EACCES|E401|ENEEDAUTH|authentication (required|failed)|terminal prompts disabled|could not read Username' "$@"; then
+    report SKIPPED "$failure_target" 'authentication or write permission required; sign in or check permissions with the owning tool interactively. Do not run update.sh as root.'
+  elif grep -Eiq 'checksum verification failed|checksum mismatch|sha256 mismatch|did not match.*checksum' "$@"; then
+    report FAILED "$failure_target" "$failure_message: checksum verification failed; verify the published SHA-256 before retrying. Do not bypass verification."
+  elif grep -Eiq 'could not resolve (host|proxy)|ENOTFOUND|EAI_AGAIN|name or service not known' "$@"; then
+    report FAILED "$failure_target" "$failure_message: name lookup failed; check DNS, VPN and proxy settings, then retry."
+  elif grep -Eiq 'certificate verify failed|SSL certificate problem|unable to get local issuer certificate' "$@"; then
+    report FAILED "$failure_target" "$failure_message: certificate verification failed; check the clock and trusted CA certificates. Do not disable TLS checks."
+  elif grep -Eiq 'no space left on device|ENOSPC' "$@"; then
+    report FAILED "$failure_target" "$failure_message: storage exhausted; run df -h and df -i and free space on the affected volume."
+  elif grep -Eiq 'timed out|ETIMEDOUT|ECONNRESET|failed to connect' "$@"; then
+    report FAILED "$failure_target" "$failure_message: connection interrupted or unavailable; check network and proxy access, then retry."
   else
-    report FAILED "$failure_target" "$failure_message"
+    report FAILED "$failure_target" "$failure_message; review the tool output and retry with its own updater interactively."
     # Logs are temporary and local; authentication diagnostics are not echoed.
     tail -n 10 "$@" >&2
   fi
@@ -134,12 +146,12 @@ update_homebrew() {
   # the local implementation before relying on the documented no-sudo control.
   brew_repository=$(unattended brew --repository) || { report FAILED Homebrew 'cannot locate implementation'; return; }
   if ! grep -q 'HOMEBREW_NO_SUDO:' "$brew_repository/Library/Homebrew/env_config.rb" 2>/dev/null; then
-    report SKIPPED Homebrew 'installed version lacks the no-sudo control'
+    report SKIPPED Homebrew 'installed version lacks the no-sudo control; update Homebrew separately with brew update'
     return
   fi
   if ! unattended brew upgrade --help >"$WORK/brew-help" 2>&1 ||
     ! grep -q -- '--no-ask' "$WORK/brew-help" || ! grep -q -- '--no-quit' "$WORK/brew-help"; then
-    report SKIPPED Homebrew 'installed version lacks required unattended flags'
+    report SKIPPED Homebrew 'installed version lacks required unattended flags; run brew update and check brew upgrade --help'
     return
   fi
   run_update Homebrew brew update || return 0
@@ -175,14 +187,14 @@ update_homebrew() {
     elif [ "$(printf '%s\n' "$brew_row" | jq -r .outdated)" != true ]; then
       report UNCHANGED "$brew_name" 'Homebrew reports no eligible update'
     elif [ "$(printf '%s\n' "$brew_row" | jq -r .privileged)" = true ]; then
-      report SKIPPED "$brew_name" 'cask installer requires privileged or interactive execution'
+      report SKIPPED "$brew_name" 'cask installer requires privileged or interactive execution; update the app separately through Homebrew'
     elif run_update "$brew_name" brew upgrade "$@" "--$brew_kind" "$brew_name"; then
       # --no-quit may defer a running cask with a successful exit status.
       if ! unattended brew info --json=v2 "--$brew_kind" "$brew_name" >"$WORK/brew-after.json" ||
         ! jq -e '(.formulae | type == "array") and (.casks | type == "array") and ((.formulae + .casks) | length > 0)' "$WORK/brew-after.json" >/dev/null 2>&1; then
-        report FAILED "$brew_name" 'cannot verify updated package'
+        report FAILED "$brew_name" 'cannot verify updated package; check brew info for the installed version before retrying'
       elif jq -e '[.formulae[], .casks[]] | any(.outdated == true)' "$WORK/brew-after.json" >/dev/null; then
-        report SKIPPED "$brew_name" 'update deferred (for example, app is running)'
+        report SKIPPED "$brew_name" 'update deferred; save your work, quit the app if running and retry'
       else
         report UPDATED "$brew_name" 'Homebrew'
       fi
@@ -241,7 +253,7 @@ update_mise() {
         fi
       done <"$WORK/mise-node-paths"
       if [ "$mise_has_globals" = true ]; then
-        report SKIPPED mise:node 'migration-required: Node upgrade could strand global npm tools'
+        report SKIPPED mise:node 'migration-required: Node upgrade could strand global npm tools; inventory them with npm list -g --depth=0 before migrating manually'
         continue
       fi
     fi
@@ -256,7 +268,7 @@ update_mise() {
           report UPDATED "mise:$mise_name" 'global configuration only'
         fi
       else
-        report FAILED "mise:$mise_name" 'cannot verify updated tool'
+        report FAILED "mise:$mise_name" 'cannot verify updated tool; compare mise ls --global with the configured version'
       fi
     fi
   done <"$WORK/mise-targets"
@@ -335,7 +347,7 @@ PY
     case $npm_name in
       typescript|typescript-language-server|tsx|@openai/codex|@earendil-works/pi-coding-agent) ;;
       *)
-        report SKIPPED "$npm_name" 'unreviewed npm lifecycle requirements; no safe unattended adapter'
+        report SKIPPED "$npm_name" 'unreviewed npm lifecycle requirements; review the package scripts before updating it manually'
         continue
         ;;
     esac
@@ -344,7 +356,7 @@ PY
         [ "$(jq -r --arg name "$npm_name" '.dependencies[$name].version' "$WORK/npm-after.json")" = "$npm_wanted" ]; then
         report UPDATED "$npm_name" "npm ($npm_prefix)"
       else
-        report FAILED "$npm_name" 'installed version did not match requested update'
+        report FAILED "$npm_name" 'installed version did not match requested update; check npm prefix -g and npm list -g --depth=0 for conflicting installations'
       fi
     fi
   done <"$WORK/npm-targets"
@@ -419,13 +431,13 @@ update_archive_tool() {
       report UNCHANGED "$archive_command" 'matches checksum-verified release'
     else
       ACTIVATION_TEMP=$(mktemp "$HOME/.local/bin/.$archive_command-update.XXXXXX") || {
-        report FAILED "$archive_command" 'cannot stage atomic replacement'; return;
+        report FAILED "$archive_command" 'cannot stage atomic replacement; check free space and write access to ~/.local/bin'; return;
       }
       if cp "$archive_staged" "$ACTIVATION_TEMP" && chmod 755 "$ACTIVATION_TEMP" && mv -f "$ACTIVATION_TEMP" "$archive_destination"; then
         report UPDATED "$archive_command" 'checksum-verified release; atomic replacement'
       else
         rm -f "$ACTIVATION_TEMP"
-        report FAILED "$archive_command" 'could not activate staged release'
+        report FAILED "$archive_command" 'could not activate staged release; check write access to ~/.local/bin and whether the binary is in use'
       fi
       ACTIVATION_TEMP=''
     fi
@@ -437,9 +449,9 @@ update_native_cli() {
   cli_owner=$2
   cli_command=$3
   shift 3
-  cli_before=$(unattended "$cli_command" --version) || { report FAILED "$cli_name" 'cannot read installed version'; return; }
+  cli_before=$(unattended "$cli_command" --version) || { report FAILED "$cli_name" 'cannot read installed version; check the executable on PATH with command -v and run its --version command directly'; return; }
   if run_update "$cli_name" "$cli_command" "$@"; then
-    cli_after=$(unattended "$cli_command" --version) || { report FAILED "$cli_name" 'cannot verify updated version'; return; }
+    cli_after=$(unattended "$cli_command" --version) || { report FAILED "$cli_name" 'cannot verify updated version; check the active binary with command -v and --version before retrying'; return; }
     if [ "$cli_before" = "$cli_after" ]; then
       report UNCHANGED "$cli_name" "$cli_owner"
     else
@@ -510,7 +522,7 @@ update_standalone_tools() {
           revdiff) update_archive_tool revdiff umputun/revdiff revdiff_ "_linux_$archive_arch.tar.gz" ;;
         esac
         ;;
-      *) report SKIPPED "$native_name" 'standalone installation: safe unattended update adapter not established' ;;
+      *) report SKIPPED "$native_name" 'standalone installation: safe unattended update adapter not established; use the original installer or vendor updater' ;;
     esac
   done
   if [ -d /opt/1Password ] || [ -d "$HOME/Applications/1Password.app" ]; then
@@ -558,7 +570,10 @@ main() {
   update_pi_extensions
   printf '\n'
   awk -F '\t' '{ counts[$1]++ } END { printf "Summary: %d updated, %d unchanged, %d skipped, %d failed\n", counts["UPDATED"], counts["UNCHANGED"], counts["SKIPPED"], counts["FAILED"] }' "$WORK/results"
-  if grep -q '^FAILED' "$WORK/results"; then exit 1; fi
+  if grep -q '^FAILED' "$WORK/results"; then
+    hint "After resolving the failures, retry the same scope: ~/.dotfiles/update.sh --scope=$SCOPE"
+    exit 1
+  fi
   if grep -q '^SKIPPED' "$WORK/results"; then exit 2; fi
 }
 
